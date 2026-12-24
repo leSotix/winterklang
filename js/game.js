@@ -1,11 +1,12 @@
 // Spielrunde: Eislichter gleiten über die Bahn auf die Spielerin zu
 import { audio } from './audio.js';
 import { FX } from './fx.js';
-import { clamp, lerp, smooth, backOut, TAU, hex, mixc, stamp, flake, starPath, glow } from './gfx.js';
+import { clamp, lerp, smooth, backOut, TAU, hex, mixc, stamp, flake, starPath, heartPath, glow } from './gfx.js';
 
 export const FONT = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif';
 export const STARS = [0.35, 0.58, 0.78];
 const K = 2.4, HIT_Y = 0.79, LEN = 0.058;
+const GRACE = 0.09; // so lange darf ein Tipp zu spät kommen, ohne dass das Lied anhält
 const WIN = { perfect: 0.075, great: 0.13, late: 0.19, early: 0.23 };
 const Q = { perfect: 1, great: 0.8, ok: 0.5 };
 const WORD = { perfect: 'Perfekt!', great: 'Super', ok: 'Gut', miss: 'Vorbei' };
@@ -25,6 +26,8 @@ export class Game {
     this.press = [0, 0, 0, 0]; this.fingers = new Map(); this.word = null; this.heat = 0; this.shake = 0; this.dim = 0;
     this.starAt = [0, 0, 0]; this.bulbPop = new Float32Array(30); this.first = 0;
     this.last = this.notes.length ? Math.max(...this.notes.map(n => n.t + n.dur)) : 0;
+    this.slack = Math.min(1.4, 1 / (o.speed || 1)); // langsamer heißt auch: etwas mehr Zeit zum Treffen
+    this.waiting = null; this.floor = -Infinity;
     this.pos = -1.6; this.paused = true; this.over = false; this.tint = this.scene.def.tint;
     this.resize();
   }
@@ -34,10 +37,13 @@ export class Game {
     const { W, H, hy } = this.scene;
     this.W = W; this.H = H; this.u = Math.min(W / 390, H / 700); this.vy = hy - H * 0.035; this.hit = H * HIT_Y; this.half = W * 0.452; this.cx = W / 2;
   }
-  start() { this.paused = false; audio.play(this.song.music, this.pos); }
+  start() { this.paused = false; this.waiting = null; this.floor = -Infinity; audio.play(this.song.music, this.pos); }
   pause() { if (this.paused || this.over) return false; this.paused = true; this.pos = this.now(); audio.stop(); for (const n of this.notes) if (n.state === 1) this.release(n, true); this.fingers.clear(); return true; }
   resume() { this.pos = Math.max(-1.2, this.pos - 1.3); this.start(); }
-  now() { return this.paused ? this.pos : audio.position(); }
+  now() { return this.paused || this.waiting ? this.pos : Math.max(this.floor, audio.position()); }
+  // Warte-Modus: Lied anhalten, bis der fällige Stein getippt ist
+  hold(n) { this.waiting = n; this.waitAt = this.clockT; this.pos = this.t = n.t + GRACE; audio.stop(0.16); }
+  go() { const p = this.waiting.t; this.waiting = null; this.floor = p; audio.play(this.song.music, p, 0.03, 0.03); }
 
   proj(z) { return 1 / (1 + K * z); }
   y(p) { return this.vy + (this.hit - this.vy) * p; }
@@ -68,18 +74,19 @@ export class Game {
   find(lane, t) {
     for (let i = this.first; i < this.notes.length; i++) {
       const n = this.notes[i];
-      if (n.t - t > WIN.early) return null;
-      if (n.lane === lane && n.state === 0 && t - n.t <= WIN.late) return n;
+      if (n.t - t > WIN.early * this.slack) return null;
+      if (n.lane === lane && n.state === 0 && t - n.t <= WIN.late * this.slack) return n;
     }
     return null;
   }
   strike(n, t) {
-    const d = Math.abs(t - n.t), j = d <= WIN.perfect ? 'perfect' : d <= WIN.great ? 'great' : 'ok', q = Q[j];
+    const d = Math.abs(t - n.t), j = this.waiting ? 'great' : d <= WIN.perfect * this.slack ? 'perfect' : d <= WIN.great * this.slack ? 'great' : 'ok', q = Q[j];
     this.count[j]++; this.combo++; this.best = Math.max(this.best, this.combo);
     const gain = q * this.worth(n); this.score += gain;
     if (n.dur) { n.state = 1; n.from = Math.max(t, n.t); n.stop = audio.holdNote(this.song, n.notes[0] && n.notes[0].m); } else n.state = 2;
     n.hitAt = t;
     if (this.song.tap) audio.tapNote(this.song, n, q); else audio.crack();
+    if (this.waiting && !this.notes.some(m => m.state === 0 && m.t <= this.waiting.t + 1e-3)) this.go();
     if (n.gold) { audio.bell(91, 0, 0.12); audio.bell(96, 0.06, 0.12); }
     this.say(j);
     const u = this.u, x = this.x(n.lane + 0.5, 1), y = this.hit, cols = n.gold ? ['#ffe27a', '#ffffff', '#ffc94d'] : [this.tint, '#ffffff', this.scene.def.accent];
@@ -104,26 +111,28 @@ export class Game {
     this.fx.fly(x, y, b[0], b[1], gold ? '#ffd36b' : this.tint, 15 * this.u, () => { const i = clamp(Math.round(this.progress() * 29), 0, 29); this.bulbPop[i] = 1; });
   }
   ratio() { return this.score / this.max; }
-  // Lichterkette: der dritte Stern hängt bei 93 % der Kette
+  // Lichterkette: das dritte Herz hängt bei 93 % der Kette
   progress(r = this.ratio()) { return clamp((r / this.need[2]) * 0.93, 0, 1); }
   bulbXY(f) { const { W, u } = this, x0 = 18 * u, x1 = W - 66 * u, y = this.safeTop + 30 * u; return [lerp(x0, x1, f), y + Math.sin(f * Math.PI) * 11 * u + Math.sin(f * Math.PI * 5) * 1.5 * u]; }
 
   /* ---------- Ablauf ---------- */
   update(dt, clockT) {
     this.clockT = clockT;
-    if (!this.paused) this.pos = audio.position();
+    if (this.waiting) this.pos = lerp(this.pos, this.waiting.t, 1 - Math.exp(-dt * 18)); // Block gleitet genau auf das Feld
+    else if (!this.paused) this.pos = this.now();
+    if (this.wait && !this.paused && !this.over && !this.waiting) for (let i = this.first; i < this.notes.length; i++) { const n = this.notes[i]; if (n.t + GRACE > this.pos) break; if (n.state === 0) { this.hold(n); break; } }
     const t = (this.t = this.pos);
     if (!this.paused && !this.over) {
       if (this.auto) this.autoplay(t);
       for (let i = this.first; i < this.notes.length; i++) {
         const n = this.notes[i];
         if (n.t - t > 0.3) break;
-        if (n.state === 0 && t - n.t > WIN.late) this.miss(n);
+        if (n.state === 0 && t - n.t > WIN.late * this.slack && !this.wait) this.miss(n);
         if (n.state === 1) { if (t >= n.t + n.dur) this.release(n); else if (Math.random() < dt * 26) this.fx.add({ k: 'spark', x: this.x(n.lane + 0.5, 1) + (Math.random() - 0.5) * 60 * this.u, y: this.hit, vx: (Math.random() - 0.5) * 90, vy: -(80 + Math.random() * 190) * this.u, life: 0.5, r: 9 * this.u, c: this.scene.def.accent }); }
       }
       while (this.first < this.notes.length && this.notes[this.first].state >= 2 && this.notes[this.first].t + this.notes[this.first].dur < t - 0.6) this.first++;
       const r = this.ratio();
-      this.need.forEach((s, i) => { if (!this.starAt[i] && r >= s) { this.starAt[i] = clockT; audio.star(i); const [x, y] = this.bulbXY((s / this.need[2]) * 0.93); this.fx.burst(x, y, this.u, ['#ffe27a', '#ffffff'], 20); } });
+      this.need.forEach((s, i) => { if (!this.starAt[i] && r >= s) { this.starAt[i] = clockT; audio.star(i); const [x, y] = this.bulbXY((s / this.need[2]) * 0.93); this.fx.burst(x, y, this.u, ['#ff6f8b', '#ffffff'], 20); } });
       if (t > this.last + 2.2 || t > this.song.seconds - 0.2) { this.over = true; audio.stop(1.2); this.onEnd(this.result()); }
     }
     this.shown = lerp(this.shown, this.progress(), 1 - Math.exp(-dt * 5));
@@ -218,7 +227,7 @@ export class Game {
     if (n.state === 2 || z < -0.24) return;
     if (n.state === 1) z = 0;
     const p0 = this.proj(z - LEN), p1 = this.proj(z + LEN), pm = this.proj(z); if (p1 < 0.2) return;
-    const fade = smooth((pm - 0.235) * 10) * (n.state === 3 ? clamp(1 - (this.t - n.t - WIN.late) * 5) : 1); if (fade <= 0) return;
+    const fade = smooth((pm - 0.235) * 10) * (n.state === 3 ? clamp(1 - (this.t - n.t - WIN.late * this.slack) * 5) : 1); if (fade <= 0) return;
     const [a, b, dk] = n.gold ? ['#fffbe0', '#ffd45c', '#c9822a'] : d.tile, l0 = n.lane + 0.06, l1 = n.lane + 0.94, r = 13 * pm * u, th = 11 * p0 * u;
     c.globalAlpha = fade * (n.state === 3 ? 0.35 : 1);
     const ya = this.y(p1), yb = this.y(p0), x = this.x(n.lane + 0.5, pm), w = this.half * 0.5 * pm;
@@ -253,8 +262,8 @@ export class Game {
     }
     this.need.forEach((s, i) => {
       const [x, y] = this.bulbXY((s / this.need[2]) * 0.93), got = this.starAt[i], k = got ? 1 + 0.7 * Math.max(0, 1 - (this.clockT - got) * 2) : 1;
-      if (got) { c.globalCompositeOperation = 'lighter'; stamp(c, '#ffc94d', x, y + 3 * u, 32 * u * k, 0.8); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
-      starPath(c, x, y + 3 * u, 12.5 * u * k, 0.5); c.lineJoin = 'round'; c.lineWidth = 3 * u; c.strokeStyle = got ? '#fff6d0' : '#dbe7ff'; c.stroke(); c.fillStyle = got ? '#ffc94d' : '#26345f'; c.fill();
+      if (got) { c.globalCompositeOperation = 'lighter'; stamp(c, '#ff6f8b', x, y + 3 * u, 32 * u * k, 0.8); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+      heartPath(c, x, y + 4 * u, 11.5 * u * k); c.lineJoin = 'round'; c.lineWidth = 3 * u; c.strokeStyle = got ? '#ffe3e9' : '#dbe7ff'; c.stroke(); c.fillStyle = got ? '#ff4d6d' : '#26345f'; c.fill();
     });
     // Serie und Urteil
     c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -264,6 +273,13 @@ export class Game {
       const e = this.clockT - this.word.t; if (e < 0.6) { const j = this.word.j, s = backOut(e * 7) * (j === 'perfect' ? 1.1 : 1), y = cy + 45 * u - e * 8 * u; c.save(); c.globalAlpha = clamp((0.6 - e) * 5); c.translate(W / 2, y); c.scale(s, s); c.font = `800 ${29 * u}px ${FONT}`; c.lineJoin = 'round'; c.lineWidth = 6 * u; c.strokeStyle = 'rgba(8,14,46,.7)'; c.strokeText(WORD[j], 0, 0); c.fillStyle = COL[j]; c.fillText(WORD[j], 0, 0); c.restore(); }
     }
     c.globalAlpha = 1;
+    // Wartet das Lied, pulsiert der gesuchte Block
+    if (this.waiting) {
+      const e = this.clockT - this.waitAt, k = (e * 1.3) % 1;
+      for (const n of this.notes) if (n.state === 0 && n.t <= this.waiting.t + 1e-3) { c.globalAlpha = (1 - k) * clamp(e * 4); c.strokeStyle = '#ffe27a'; c.lineWidth = 5 * u; this.quad(c, n.lane + 0.04 - k * 0.14, n.lane + 0.96 + k * 0.14, this.proj(-LEN * (1.1 + k)), this.proj(LEN * (1.1 + k)), 15 * u); c.stroke(); }
+      if (e > 1.2) { c.globalAlpha = clamp((e - 1.2) * 3); c.font = `800 ${23 * u}px ${FONT}`; c.lineJoin = 'round'; c.lineWidth = 6 * u; c.strokeStyle = 'rgba(8,14,46,.8)'; const y = this.hit - H * 0.13; c.strokeText('Tipp den Block an', W / 2, y); c.fillStyle = '#ffe27a'; c.fillText('Tipp den Block an', W / 2, y); }
+      c.globalAlpha = 1;
+    }
     // Einzählen
     const a = this.notes[0], lead = a ? a.t - this.t : 0;
     if (a && a.state === 0 && lead > 0.05 && lead < this.spb * 3.2 + 0.05 && !this.paused) { const k = Math.ceil(lead / this.spb), e = 1 - (lead / this.spb - (k - 1)); if (k <= 3) { c.save(); c.translate(W / 2, H * 0.47); const s = 1.35 - 0.35 * backOut(e * 3); c.scale(s, s); c.globalAlpha = clamp((1 - e) * 2.4); c.font = `800 ${104 * u}px ${FONT}`; c.lineWidth = 12 * u; c.strokeStyle = 'rgba(8,14,46,.5)'; c.lineJoin = 'round'; c.strokeText(k, 0, 0); c.fillStyle = '#ffffff'; c.fillText(k, 0, 0); c.restore(); } }

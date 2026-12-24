@@ -10,7 +10,7 @@ import { clamp, lerp, TAU, canvas, stamp, starPath, fir, rng, flake, mixc, garla
 
 const $ = id => document.getElementById(id);
 const LEVELS = [
-  { name: 'Weissensee', song: 'jingle', title: 'Jingle Bells auf dem gefrorenen See', travel: 2.05 },
+  { name: 'Haldensee', song: 'jingle', title: 'Jingle Bells auf dem gefrorenen See', travel: 2.05 },
   { name: 'Eishöhle', song: 'shchedryk', title: 'Carol of the Bells unterm Nordlicht', travel: 1.85 },
   { name: 'Christkindlmarkt', song: 'halls', title: 'Deck the Halls zwischen den Buden', travel: 1.75 },
   { name: 'Heilige Nacht', song: 'silent', title: 'Stille Nacht an der kleinen Kapelle', travel: 2.1 },
@@ -44,7 +44,7 @@ function drawOver(dt) {
 /* ---------- Bildschirme ---------- */
 function go(name) {
   screen = name; app.dataset.screen = name;
-  const on = { title: ['title'], menu: ['menu'], game: ['hud'], how: ['how'], paused: ['hud', 'paused'], result: ['result'], gift: ['gift'], reveal: ['reveal'], settings: ['menu', 'settings'] }[name];
+  const on = { title: ['title'], menu: ['menu'], game: ['hud'], how: ['how'], paused: ['hud', 'paused'], result: ['result'], gift: ['gift'], reveal: ['reveal'], settings: ['menu', 'settings'], diff: [game ? 'hud' : 'menu', 'diff'] }[name];
   for (const s of document.querySelectorAll('.screen')) { const a = on.includes(s.id); s.classList.toggle('on', a); s.inert = !a || (on.length > 1 && s.id !== on[on.length - 1]); }
 }
 let toastT;
@@ -88,16 +88,16 @@ function buildMenu() {
   });
   $('tree').addEventListener('scroll', () => { const i = clamp(Math.round($('tree').scrollLeft / (baubles[0].b.offsetWidth || 1)), 0, 3); if (i !== level) { level = i; audio.thud(); info(); } }, { passive: true });
 }
-const starSvg = on => `<svg viewBox="-12 -12 24 24" class="${on ? 'got' : ''}" aria-hidden="true"><path d="M0-10 2.9-3.9 9.6-3 4.7 1.7 5.9 8.3 0 5.1-5.9 8.3-4.7 1.7-9.6-3-2.9-3.9Z" fill="${on ? '#ffc94d' : 'rgba(10,22,70,.65)'}" stroke="${on ? '#fff3c4' : 'rgba(190,215,255,.6)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const heartSvg = on => `<svg viewBox="-12 -12 24 24" class="${on ? 'got' : ''}" aria-hidden="true"><path d="M0 9.6C-17-1.5-9.4-13.6 0-5 9.4-13.6 17-1.5 0 9.6Z" fill="${on ? '#ff4d6d' : 'rgba(10,22,70,.65)'}" stroke="${on ? '#ffd9e1' : 'rgba(190,215,255,.6)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 function info() {
   const l = LEVELS[level], open = unlocked(level), won = save.won[level], op = save.opened[level];
-  $('lvName').textContent = l.name; $('lvSong').textContent = open ? save.custom[level] || l.title : `Hol zuerst einen Stern in „${LEVELS[level - 1].name}“`;
-  $('lvStars').innerHTML = [0, 1, 2].map(i => starSvg(save.stars[level] > i)).join(''); $('lvStars').setAttribute('aria-label', `${save.stars[level]} von 3 Sternen`);
-  $('play').disabled = !open; $('play').textContent = open ? (save.stars[level] ? 'Nochmal spielen' : 'Spielen') : 'Noch verschlossen';
+  $('lvName').textContent = l.name; $('lvSong').textContent = open ? save.custom[level] || l.title : `Hol zuerst ein Herz in „${LEVELS[level - 1].name}“`;
+  $('lvStars').innerHTML = [0, 1, 2].map(i => heartSvg(save.stars[level] > i)).join(''); $('lvStars').setAttribute('aria-label', `${save.stars[level]} von 3 Herzen`);
+  diffLabel(); $('play').disabled = !open; $('play').textContent = open ? (save.stars[level] ? 'Nochmal spielen' : 'Spielen') : 'Noch verschlossen';
   $('giftpic').replaceChildren(artGift(level, 64, op ? { open: 1, light: 0.35 } : {}));
-  $('gifttext').textContent = op ? `${CONFIG.gifts[level].title} ansehen` : won ? 'Dein Geschenk wartet. Auspacken!' : 'Mit 3 Sternen darfst du dieses Geschenk auspacken';
+  $('gifttext').textContent = op ? `${CONFIG.gifts[level].title} ansehen` : won ? 'Dein Geschenk wartet. Auspacken!' : 'Mit 3 Herzen darfst du dieses Geschenk auspacken';
   $('giftline').classList.toggle('ready', won && !op); $('giftline').disabled = !won;
-  if (open && !save.custom[level]) audio.ctx && audio.song(l.song).catch(() => {});
+  if (open && !save.custom[level]) audio.ctx && audio.song(l.song, save.speed).catch(() => {});
 }
 function menu() { game = null; globe && (globe.run = false); show = null; go('menu'); greet(); audio.ambient(true); baubles.forEach((_, i) => paintBauble(i)); info(); baubles[level].b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }); }
 // Hintergrund: Himmel der gewählten Szene, Tannenzweige und Lichterkette
@@ -132,9 +132,9 @@ async function startLevel() {
   try {
     let song = null;
     if (save.custom[level]) { try { song = await customSong(level); } catch { toast('Der eigene Song lässt sich gerade nicht laden. Du spielst mit der Musik des Spiels.'); } }
-    song ||= await audio.song(LEVELS[level].song);
+    song ||= await audio.song(LEVELS[level].song, save.speed);
     if (!eco && lag > 0.024) { eco = true; layout(); } lag = 0.016; audio.ambient(false); audio.offset = save.offset / 1000; useScene(level);
-    game = new Game({ scene, song, travel: LEVELS[level].travel, ease: save.fails[level], auto: +dbg.get('auto') || 0, safeTop, onEnd: finish, pals: (c, g) => palsInGame(c, g, save.met) });
+    game = new Game({ scene, song, travel: LEVELS[level].travel / save.speed, speed: save.speed, wait: save.wait, ease: save.fails[level], auto: +dbg.get('auto') || 0, safeTop, onEnd: finish, pals: (c, g) => palsInGame(c, g, save.met) });
     if (dbg.has('at')) { const at = +dbg.get('at'); game.notes = game.notes.filter(n => n.t > at); game.pos = at - 1; game.max = game.notes.reduce((s, n) => s + game.worth(n) + (n.dur ? 1 : 0), 0); }
     go('game'); game.start(); wake(true);
   } catch (e) { console.error(e); toast('Die Musik konnte nicht geladen werden. Tipp noch einmal auf Spielen.'); menu(); }
@@ -146,10 +146,10 @@ function finish(r) {
   if (r.stars < 3) save.fails[level] = Math.min(4, save.fails[level] + 1); else save.won[level] = true;
   save.stars[level] = Math.max(save.stars[level], r.stars); save.best[level] = Math.max(save.best[level], r.points); persist();
   setTimeout(() => {
-    $('rstars').innerHTML = [0, 1, 2].map(i => starSvg(r.stars > i)).join(''); [...$('rstars').children].forEach((s, i) => { s.style.animationDelay = `${0.35 + i * 0.42}s`; if (r.stars > i) setTimeout(() => screen === 'result' && audio.star(i), 420 + i * 420); });
-    $('rtitle').textContent = r.full && r.stars === 3 ? 'Fehlerfrei!' : ['Gleich nochmal', 'Ein Anfang', 'Fast geschafft', 'Drei Sterne!'][r.stars];
+    $('rstars').innerHTML = [0, 1, 2].map(i => heartSvg(r.stars > i)).join(''); [...$('rstars').children].forEach((s, i) => { s.style.animationDelay = `${0.35 + i * 0.42}s`; if (r.stars > i) setTimeout(() => screen === 'result' && audio.star(i), 420 + i * 420); });
+    $('rtitle').textContent = r.full && r.stars === 3 ? 'Fehlerfrei!' : ['Gleich nochmal', 'Ein Anfang', 'Fast geschafft', 'Drei Herzen!'][r.stars];
     const left = Math.max(1, Math.ceil((1 - r.ratio / r.need) * 100));
-    $('rtext').textContent = first3 ? 'Schau mal nach oben …' : r.stars === 3 ? 'Alle Lichter leuchten.' : `Dir fehlen noch ${left} % bis zum dritten Stern${save.won[level] ? '.' : ' und zum Geschenk. Beim nächsten Mal hilft dir das Christkind ein bisschen.'}`;
+    $('rtext').textContent = first3 ? 'Schau mal nach oben …' : r.stars === 3 ? 'Alle Lichter leuchten.' : `Dir fehlen noch ${left} % bis zum dritten Herz${save.won[level] ? '.' : ' und zum Geschenk. Beim nächsten Mal hilft dir das Christkind ein bisschen.'}`;
     $('rpoints').textContent = r.points.toLocaleString('de-AT'); $('rcombo').textContent = r.best; $('rmiss').textContent = r.count.miss;
     $('ractions').classList.toggle('wait', first3); go('result');
     if (r.stars) game && game.fx.confetti(W / 2, H * 0.42, W / 390, ['#ffd36b', '#ff7a6b', '#8fe0ff', '#ffffff'], 30 + r.stars * 20);
@@ -175,6 +175,16 @@ function reveal(fresh) {
   $('card').replaceChildren(card); show = null; go('reveal'); $('revealDone').textContent = fresh && level < 3 ? 'Zum nächsten Level' : 'Zur Auswahl'; $('revealDone').dataset.next = fresh && level < 3 ? 1 : ''; if (fresh) { audio.star(2); audio.jingle(6); } audio.ambient(true);
 }
 
+/* ---------- Schwierigkeit ---------- */
+const TEMPO = [[1, 'Normal'], [0.85, 'Gemütlich'], [0.7, 'Langsam'], [0.55, 'Sehr langsam']];
+const pct = s => `${Math.round(s * 100)} %`;
+function diffLabel() { $('diffA').textContent = pct(save.speed); $('diffB').textContent = save.wait ? 'wartet' : 'Tempo'; $('openDiff').setAttribute('aria-label', `Schwierigkeit ändern, Tempo ${pct(save.speed)}${save.wait ? ', wartet auf dich' : ''}`); }
+function diffSheet() {
+  $('tempo').replaceChildren(...TEMPO.map(([s, n]) => { const b = el('button', '', n); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(save.speed === s)); b.append(el('small', '', pct(s))); b.onclick = () => { audio.click(); save.speed = s; persist(); diffSheet(); }; return b; }));
+  $('waitOn').checked = save.wait; $('diffDone').textContent = game ? 'Level neu starten' : 'Fertig'; go('diff');
+}
+$('waitOn').addEventListener('change', e => { save.wait = e.target.checked; persist(); audio.click(); });
+
 /* ---------- Einstellungen ---------- */
 let pickFor = 0;
 function settings() {
@@ -189,7 +199,7 @@ $('songFile').addEventListener('change', async e => {
 for (const [id, k] of [['sMusic', 'music'], ['sFx', 'fx']]) $(id).addEventListener('input', e => { save[k] = +e.target.value; audio.setVolumes({ [k]: save[k] }); persist(); });
 $('sFx').addEventListener('change', () => audio.star(1));
 $('sOff').addEventListener('input', e => { save.offset = +e.target.value; $('sOffOut').textContent = `${save.offset} ms`; persist(); });
-let armed = 0; $('reset').addEventListener('click', e => { if (Date.now() - armed < 4000) { resetProgress(); armed = 0; e.target.textContent = 'Alle Geschenke wieder einpacken'; toast('Alles ist wieder eingepackt.'); level = 0; menu(); } else { armed = Date.now(); e.target.textContent = 'Nochmal tippen: Sterne und Geschenke zurücksetzen'; setTimeout(() => (e.target.textContent = 'Alle Geschenke wieder einpacken'), 4000); } });
+let armed = 0; $('reset').addEventListener('click', e => { if (Date.now() - armed < 4000) { resetProgress(); armed = 0; e.target.textContent = 'Alle Geschenke wieder einpacken'; toast('Alles ist wieder eingepackt.'); level = 0; menu(); } else { armed = Date.now(); e.target.textContent = 'Nochmal tippen: Herzen und Geschenke zurücksetzen'; setTimeout(() => (e.target.textContent = 'Alle Geschenke wieder einpacken'), 4000); } });
 
 /* ---------- Anleitungsbilder ---------- */
 function drawHow() {
@@ -205,6 +215,7 @@ function drawHow() {
 
 /* ---------- Knöpfe ---------- */
 tap('enter', () => menu()); tap('play', startLevel); tap('openSettings', () => { settings(); go('settings'); }); tap('closeSettings', () => { go('menu'); info(); }); tap('howGo', () => { save.tutorial = true; persist(); startLevel(); });
+tap('openDiff', diffSheet); tap('pauseDiff', diffSheet); tap('diffDone', () => { if (game) startLevel(); else { go('menu'); info(); } });
 tap('resume', () => { go('game'); game.resume(); }); tap('restart', () => startLevel()); tap('quit', () => { wake(false); menu(); }); tap('ragain', startLevel); tap('rmenu', menu);
 tap('giftline', () => { if (save.opened[level]) reveal(false); else if (save.won[level]) openGift(); });
 tap('revealDone', () => { if ($('revealDone').dataset.next) level++; menu(); });
@@ -240,7 +251,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   if (screen === 'title') { useScene(0).back(ctx, T, 1, 0.3, 0); if (save.met.some(Boolean)) pack.draw(ctx, T, dt, H * 0.62, W / 390, 74); scene.flakes(ctx, T, dt); }
-  else if (screen === 'menu' || screen === 'settings' || screen === 'how') { drawMenu(dt); if (screen === 'how') drawHow(); }
+  else if (screen === 'menu' || screen === 'settings' || screen === 'how' || (screen === 'diff' && !game)) { drawMenu(dt); if (screen === 'how') drawHow(); }
 
   else if (screen === 'gift' && show) { if (game) scene.back(ctx, T, 1, 0, 0); else drawMenu(dt); show.update(dt); if (show) show.draw(ctx); }
   else if (game) { if (screen === 'game') lag += (dt - lag) * 0.01; game.update(dt, T); game.draw(ctx, dt); }

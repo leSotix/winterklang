@@ -2,11 +2,12 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { renderSong, SONGS } from '../js/songs.js';
 import { SR } from '../js/synth.js';
+const speed = +(process.argv.find(a => a.startsWith('--tempo=')) || '=1').split('=')[1];
 const wav = process.argv.includes('--wav');
 let bad = 0;
 const fail = m => { bad++; console.log('  FEHLER', m); };
 for (const id of Object.keys(SONGS)) {
-  const t0 = performance.now(), s = renderSong(id), ms = performance.now() - t0;
+  const t0 = performance.now(), s = renderSong(id, speed), ms = performance.now() - t0;
   let pk = 0, sum = 0, nan = 0;
   for (let i = 0; i < s.L.length; i++) { const v = s.L[i]; if (v !== v) nan++; pk = Math.max(pk, Math.abs(v)); sum += v * v; }
   const n = s.notes, db = x => (20 * Math.log10(x)).toFixed(1);

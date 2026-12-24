@@ -58,7 +58,7 @@
       <h2 id="lvName"></h2>
       <p id="lvSong"></p>
       <div class="stars" id="lvStars"></div>
-      <button class="btn gold" id="play">Spielen</button>
+      <div class="playrow"><button class="btn gold" id="play">Spielen</button><button class="btn tempo" id="openDiff"><b id="diffA"></b><small id="diffB"></small></button></div>
       <button class="giftline" id="giftline"><span id="giftpic"></span><span id="gifttext"></span></button>
     </div>
     <button id="pals" aria-label="Deine Begleiter" hidden></button>
@@ -84,7 +84,19 @@
       <h2>Pause</h2>
       <button class="btn gold" id="resume">Weiterspielen</button>
       <button class="btn" id="restart">Von vorn</button>
+      <button class="btn" id="pauseDiff">Schwierigkeit ändern</button>
       <button class="btn" id="quit">Zur Auswahl</button>
+    </div>
+  </section>
+
+  <section class="screen sheet" id="diff">
+    <div class="panel">
+      <h2>Schwierigkeit</h2>
+      <h3 id="tempoLabel">Tempo</h3>
+      <div class="seg" id="tempo" role="radiogroup" aria-labelledby="tempoLabel"></div>
+      <label class="switch"><span><b>Auf mich warten</b>Das Lied hält an, bis du den richtigen Block antippst.</span><input type="checkbox" id="waitOn"></label>
+      <p class="note" id="diffNote">Herzen und Geschenke bekommst du in jeder Einstellung.</p>
+      <button class="btn gold" id="diffDone">Fertig</button>
     </div>
   </section>
 

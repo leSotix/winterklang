@@ -1,6 +1,6 @@
 // Spielstand (localStorage) und eigene Songs (IndexedDB), bleibt alles auf dem Gerät
 const KEY = 'winterklang1';
-const blank = () => ({ stars: [0, 0, 0, 0], best: [0, 0, 0, 0], won: [false, false, false, false], opened: [false, false, false, false], fails: [0, 0, 0, 0], met: [false, false, false, false], tutorial: false, music: 0.9, fx: 0.9, offset: 0, custom: {} });
+const blank = () => ({ stars: [0, 0, 0, 0], best: [0, 0, 0, 0], won: [false, false, false, false], opened: [false, false, false, false], fails: [0, 0, 0, 0], met: [false, false, false, false], tutorial: false, speed: 1, wait: false, music: 0.9, fx: 0.9, offset: 0, custom: {} });
 export const save = blank();
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* neuer Spielstand */ }
 export function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* privater Modus */ } }

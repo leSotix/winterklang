@@ -138,8 +138,8 @@ const JB_CHORUS = `B4:1 B4:1 B4:2 | B4:1 B4:1 B4:2 | B4:1 D5:1 G4:1.5 A4:.5 | B4
 const JB_CV = 'G G G C Am D D7 G G G G C Am D D7 G';
 const JB_CC = 'G G G G C G A7 D G G G G C G D7 G';
 
-function jingle() {
-  const bpm = 164, ch = new Chart(bpm), spb = ch.spb;
+function jingle(speed = 1) {
+  const bpm = 164 * speed, ch = new Chart(bpm), spb = ch.spb;
   const V = 16, C1 = V + 64, I = C1 + 64, C2 = I + 16, O = C2 + 64;
   const mel = parse(JB_VERSE), cho = parse(JB_CHORUS);
   ch.melody(shift(mel, V), { hold: 3, maxHold: 2.5 });
@@ -192,8 +192,8 @@ function jingle() {
 }
 
 /* ================= LEVEL 2: Schtschedryk (M. Leontowytsch, 1916), freie Bearbeitung ================= */
-function shchedryk() {
-  const bpm = 160, ch = new Chart(bpm), spb = ch.spb;
+function shchedryk(speed = 1) {
+  const bpm = 160 * speed, ch = new Chart(bpm), spb = ch.spb;
   const rep = (s, n) => Array(n).fill(s).join(' ');
   const M = 'Bb4:1 A4:.5 Bb4:.5 G4:1', H = 'D5:1 C5:.5 D5:.5 Bb4:1', X = 'G5:1 F5:.5 G5:.5 D5:1';
   // Eigenes Seitenthema und eigene Steigerung
@@ -259,8 +259,8 @@ const DH_C = 'F F:2 C:2 | Dm F | C7 F:3 C:1 | F:1 C:1 F:2'.replace('F F:2 C:2', 
 const DH_CB = 'C7:4 F:2 C:2 F:2 G7:2 C:1 G7:1 C:2';
 const DH_CZ = 'F:2 C:2 Dm:2 F:2 Bb:2 F:2 C7:2 F:2';
 
-function halls() {
-  const bpm = 138, ch = new Chart(bpm), spb = ch.spb;
+function halls(speed = 1) {
+  const bpm = 138 * speed, ch = new Chart(bpm), spb = ch.spb;
   const A = 16, I = A + 64, B2 = I + 16, O = B2 + 64;
   const full = parse([DH_A, DH_A, DH_B, DH_Z].join(' | '));
   const prog = [DH_C, DH_C, DH_CB, DH_CZ].join(' ');
@@ -314,8 +314,8 @@ const SN = `G4:1.5 A4:.5 G4:1 | E4:3 | G4:1.5 A4:.5 G4:1 | E4:3 | D5:2 D5:1 | B4
  | D5:2 D5:1 | F5:1.5 D5:.5 B4:1 | C5:3 | E5:3 | C5:1 G4:1 E4:1 | G4:1.5 F4:.5 D4:1 | C4:3 | r:3`;
 const SN_C = 'C C C C G7 G7 C C F F C C F F C C G7 G7 C C C G7 C C';
 
-function silent() {
-  const bpm = 100, ch = new Chart(bpm), spb = ch.spb;
+function silent(speed = 1) {
+  const bpm = 100 * speed, ch = new Chart(bpm), spb = ch.spb;
   const V1 = 12, V2 = V1 + 72, O = V2 + 72;
   const mel = parse(SN);
   const harm = n => (n.b % 3 === 0 ? 4 : 0);
@@ -408,8 +408,8 @@ export function leadSamples(name, notes) {
   for (const n of notes) { for (const x of n.notes) tap.add(x.m); if (n.dur && n.notes.length) hold.add(n.notes[0].m); }
   return { tap: [...tap].map(m => [m, LEADS[name](m)]), hold: [...hold].map(m => [m, sustain(m, 4)]) };
 }
-export function renderSong(id) {
-  const s = SONGS[id]();
+export function renderSong(id, speed = 1) {
+  const s = SONGS[id](speed);
   const { L, R } = s.render();
   return { id, bpm: s.bpm, beats: s.beats, seconds: s.seconds, notes: s.notes, L, R, ...leadSamples(s.lead, s.notes) };
 }

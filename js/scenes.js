@@ -13,7 +13,7 @@ function patch(c, x, y, rx, ry, col, a) {
 }
 function base(seed) { return { lights: [], r: rng(seed), extra: {} }; }
 
-/* ---------- 1: Weissensee, Kärnten (blaue Stunde) ---------- */
+/* ---------- 1: Haldensee, Tirol (blaue Stunde) ---------- */
 function lake(c, W, H, hy, S) {
   const r = S.r, u = W / 390;
   sky(c, W, hy, [[0, '#0c1a4a'], [0.38, '#2b4389'], [0.66, '#7c6fb0'], [0.86, '#f19a92'], [1, '#ffc79a']]);

@@ -3,7 +3,8 @@ import { SR, mtof } from './synth.js';
 
 let worker = null, jobs = new Map(), nextJob = 1;
 async function direct(type, arg) {
-  if (type === 'song') return (await import('./songs.js')).renderSong(arg);
+  if (type === 'song') return (await import('./songs.js')).renderSong(arg.id, arg.speed);
+  if (type === 'stretch') return (await import('./stretch.js')).stretch(arg.L, arg.R, arg.sr, arg.speed);
   return (await import('./analyze.js')).analyze(arg.data, arg.sr, arg.opts);
 }
 export function work(type, arg) {
@@ -52,17 +53,18 @@ class AudioEngine {
     b.getChannelData(0).set(L); if (R) b.getChannelData(1).set(R);
     return b;
   }
-  async song(id) {
+  async song(id, speed = 1) {
     this.init();
-    if (this.cache.has(id)) return this.cache.get(id);
-    const p = work('song', id).then(r => ({
+    const key = speed === 1 ? id : `${id}@${speed}`;
+    if (this.cache.has(key)) return this.cache.get(key);
+    const p = work('song', { id, speed }).then(r => ({
       id, bpm: r.bpm, beats: r.beats, seconds: r.seconds, notes: r.notes, music: this.buffer(r.L, r.R),
       tap: new Map(r.tap.map(([m, b]) => [m, this.buffer(b)])), hold: new Map(r.hold.map(([m, b]) => [m, this.buffer(b)])),
     }));
-    this.cache.set(id, p);
+    this.cache.set(key, p);
     // höchstens zwei Lieder plus Menü im Speicher behalten
     const keys = [...this.cache.keys()].filter(k => k !== 'menu'); if (keys.length > 2) this.cache.delete(keys[0]);
-    p.catch(() => this.cache.delete(id));
+    p.catch(() => this.cache.delete(key));
     return p;
   }
 
@@ -74,13 +76,13 @@ class AudioEngine {
   }
   get latency() { return Math.min(0.35, this.ctx.outputLatency || this.ctx.baseLatency || 0.01) + this.offset; }
 
-  play(buffer, from) {
-    this.stop(0.02);
-    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + 0.08;
+  play(buffer, from, lead = 0.08, fade = 0.25) {
+    this.stop(0.02); this.ambient(false);
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + lead;
     s.buffer = buffer; s.connect(g); g.connect(this.music);
     this.duck.gain.cancelScheduledValues(0); this.duck.gain.value = 1;
     if (from < 0) s.start(t - from, 0);
-    else { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.25); s.start(t, from); }
+    else { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + fade); s.start(t, from); }
     this.src = s; this.srcGain = g; this.startAt = t - from; this.off = undefined;
   }
   position() { return this.clock() - this.startAt - this.latency; }
@@ -98,8 +100,10 @@ class AudioEngine {
     this.ambOn = on;
     const g = this.amb.gain, t = this.ctx.currentTime;
     g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(on ? this.vol.music * 0.5 : 0, t + (on ? 1.4 : 0.35));
+    // Im Level wird die Menümusik ganz beendet, nicht nur leise gedreht
+    if (!on && this.ambSrc) { const s = this.ambSrc; this.ambSrc = null; s.onended = () => s.disconnect(); try { s.stop(t + 0.4); } catch { s.disconnect(); } }
     if (on && !this.ambSrc) {
-      const s = await this.song('menu'); if (this.ambSrc) return;
+      const s = await this.song('menu'); if (this.ambSrc || !this.ambOn) return;
       this.ambSrc = this.ctx.createBufferSource(); this.ambSrc.buffer = s.music; this.ambSrc.loop = true; this.ambSrc.connect(this.amb); this.ambSrc.start();
     }
   }
