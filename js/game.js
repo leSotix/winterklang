@@ -148,6 +148,7 @@ export class Game {
     if (this.shake > 0) c.translate(Math.sin(this.clockT * 70) * this.shake * 3 * u, 0);
     scene.back(c, this.clockT, this.shown, this.heat, beat);
     this.track(c, beat);
+    if (this.pals) this.pals(c, this);
     // von hinten nach vorn zeichnen
     let e = this.first; while (e < this.notes.length && this.notes[e].t - t < this.travel * 1.45) e++;
     for (let i = e - 1; i >= this.first; i--) if (this.notes[i].dur) this.ribbon(c, this.notes[i]);

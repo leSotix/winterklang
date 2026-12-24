@@ -4,6 +4,7 @@ import { save, persist, resetProgress } from './store.js';
 import { Scene, SCENES } from './scenes.js';
 import { Game } from './game.js';
 import { GiftShow, TAPS, artGift, artTwoWorlds, artStage, Globe, sphere } from './gifts.js';
+import { PALS, Pack, palsInGame } from './pals.js';
 import { customSong, importSong, removeSong } from './custom.js';
 import { clamp, lerp, TAU, canvas, stamp, starPath, fir, rng, flake, mixc, garland } from './gfx.js';
 
@@ -17,7 +18,28 @@ const LEVELS = [
 const query = new URLSearchParams(location.search), local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), dbg = local ? query : new URLSearchParams();
 const app = $('app'), stage = $('stage'), ctx = stage.getContext('2d', { alpha: false });
 // eco: weniger Bildpunkte, falls das Gerät im letzten Level nicht flüssig war
-let eco = false, lag = 0.016, W = 390, H = 844, dpr = 2, level = 0, screen = 'title', scene = null, sceneIx = -1, game = null, show = null, globe = null, safeTop = 0, last = performance.now(), T = 0, menuBg = null;
+let eco = false, lag = 0.016, W = 390, H = 844, dpr = 2, level = 0, screen = 'title', scene = null, sceneIx = -1, game = null, show = null, globe = null, safeTop = 0, safeBot = 0, last = performance.now(), T = 0, menuBg = null;
+
+/* ---------- Versteckte Begleiter ---------- */
+const pack = new Pack(), over = $('over'), octx = over.getContext('2d'); let bubT, palT, lastScroll = 0;
+const small = () => H <= 640;
+function say(msg, ms = 4300) { $('bubble').textContent = msg; $('bubble').classList.add('on'); clearTimeout(bubT); bubT = setTimeout(() => $('bubble').classList.remove('on'), ms); }
+function packUI() { const any = save.met.some(Boolean); $('pals').hidden = !any; $('menu').classList.toggle('pack', any); pack.show(save.met, W, false); }
+// Wer ein Level geschafft hat, bekommt im Menü Besuch
+function greet() {
+  packUI(); clearTimeout(palT); const i = save.stars.findIndex((s, k) => s > 0 && !save.met[k]); if (i < 0) return;
+  palT = setTimeout(() => {
+    if (screen !== 'menu') return; save.met[i] = true; persist(); packUI();
+    if (i === 3 && save.met.every(Boolean)) { pack.startSleigh(); setTimeout(() => screen === 'menu' && say(PALS[3].hello, 5200), 8500); }
+    else { audio.jingle(5); [72, 76, 79].forEach((m, k) => audio.bell(m, k * 0.1, 0.2)); setTimeout(() => screen === 'menu' && say(PALS[i].hello), 900); }
+    palT = setTimeout(greet, i === 3 ? 14000 : 6200);
+  }, 1100);
+}
+function drawOver(dt) {
+  const on = screen === 'menu' && pack.busy; if (over.hidden === on) over.hidden = !on; if (!on) return;
+  if (over.width !== stage.width || over.height !== stage.height) { over.width = stage.width; over.height = stage.height; }
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.globalAlpha = 1; octx.globalCompositeOperation = 'source-over'; octx.clearRect(0, 0, W, H); pack.over(octx, W, H, T, dt);
+}
 
 /* ---------- Bildschirme ---------- */
 function go(name) {
@@ -35,7 +57,7 @@ function layout() {
   const r = app.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return;
   W = Math.round(r.width); H = Math.round(r.height); dpr = Math.min(eco ? 1.4 : 2, devicePixelRatio || 1);
   stage.width = W * dpr; stage.height = H * dpr;
-  const p = document.createElement('div'); p.style.cssText = 'position:absolute;height:env(safe-area-inset-top,0px)'; app.append(p); safeTop = Math.max(8, p.offsetHeight); p.remove();
+  const p = document.createElement('div'); p.style.cssText = 'position:absolute;height:env(safe-area-inset-top,0px)'; app.append(p); safeTop = Math.max(8, p.offsetHeight); p.style.height = 'env(safe-area-inset-bottom,0px)'; safeBot = p.offsetHeight; p.remove(); pack.show(save.met, W, true);
   menuBg = null; sceneIx = -1;
   if (game) { useScene(level); game.safeTop = safeTop; game.resize(scene); }
   if (show) show.resize(W, H);
@@ -77,7 +99,7 @@ function info() {
   $('giftline').classList.toggle('ready', won && !op); $('giftline').disabled = !won;
   if (open && !save.custom[level]) audio.ctx && audio.song(l.song).catch(() => {});
 }
-function menu() { game = null; globe && (globe.run = false); show = null; go('menu'); audio.ambient(true); baubles.forEach((_, i) => paintBauble(i)); info(); baubles[level].b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }); }
+function menu() { game = null; globe && (globe.run = false); show = null; go('menu'); greet(); audio.ambient(true); baubles.forEach((_, i) => paintBauble(i)); info(); baubles[level].b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }); }
 // Hintergrund: Himmel der gewählten Szene, Tannenzweige und Lichterkette
 const SKY = [['#0c1a4a', '#4a62b0', '#c98aa2'], ['#050f35', '#12528a', '#3fa3bd'], ['#1b1140', '#5e2c6c', '#c0705c'], ['#050a26', '#17346f', '#4a78b0']];
 const bgCol = SKY[0].slice(); const twigs = { lights: [], r: rng(3) };
@@ -94,7 +116,9 @@ function drawMenu(dt) {
   const sh = ctx.createLinearGradient(0, H * 0.45, 0, H); sh.addColorStop(0, 'rgba(6,12,44,0)'); sh.addColorStop(1, 'rgba(6,12,44,.5)'); ctx.fillStyle = sh; ctx.fillRect(0, H * 0.45, W, H * 0.55);
   snowfall.flakes(ctx, T, dt); ctx.drawImage(menuBg, 0, 0, W, H);
   ctx.globalCompositeOperation = 'lighter'; twigs.lights.forEach((l, i) => stamp(ctx, l.c, l.x, l.y, l.r, 0.72 + 0.28 * Math.sin(T * 1.8 + i * 1.3))); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-  const tr = $('tree'), w = baubles[0].b.offsetWidth || 1; baubles.forEach((o, i) => { const d = clamp(tr.scrollLeft / w - i, -1.5, 1.5); o.canvas.style.transform = `rotate(${(Math.sin(T * 1.1 + i * 1.7) * 1.5 + d * 6).toFixed(2)}deg) scale(${(1 - Math.min(0.2, Math.abs(d) * 0.2)).toFixed(3)})`; });
+  const tr = $('tree'), w = baubles[0].b.offsetWidth || 1; if (Math.abs(tr.scrollLeft - lastScroll) < w * 0.6) pack.push(tr.scrollLeft - lastScroll); lastScroll = tr.scrollLeft;
+  if (save.met.some(Boolean)) { const u = W / 390, y = H - safeBot - (small() ? 9 : 15) * u; const s = ctx.createLinearGradient(0, y - 12 * u, 0, H); s.addColorStop(0, '#ffffff'); s.addColorStop(1, '#a9c8ec'); ctx.fillStyle = s; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, y - 7 * u + Math.sin(x * 0.021 + 1) * 4 * u + Math.sin(x * 0.05) * 1.5 * u); ctx.lineTo(W, H); ctx.fill(); pack.draw(ctx, T, dt, y, u, small() ? 44 : 58); }
+  baubles.forEach((o, i) => { const d = clamp(tr.scrollLeft / w - i, -1.5, 1.5); o.canvas.style.transform = `rotate(${(Math.sin(T * 1.1 + i * 1.7) * 1.5 + d * 6).toFixed(2)}deg) scale(${(1 - Math.min(0.2, Math.abs(d) * 0.2)).toFixed(3)})`; });
 }
 const snowfall = { snow: null, flakes(c, t, dt) { if (!this.snow || this.w !== W) { this.w = W; this.snow = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * H, z: 0.35 + Math.random() * 1.1, p: Math.random() * TAU })); } Scene.prototype.flakes.call({ W, H, u: W / 390, snow: this.snow }, c, t, dt); } };
 
@@ -110,7 +134,7 @@ async function startLevel() {
     if (save.custom[level]) { try { song = await customSong(level); } catch { toast('Der eigene Song lässt sich gerade nicht laden. Du spielst mit der Musik des Spiels.'); } }
     song ||= await audio.song(LEVELS[level].song);
     if (!eco && lag > 0.024) { eco = true; layout(); } lag = 0.016; audio.ambient(false); audio.offset = save.offset / 1000; useScene(level);
-    game = new Game({ scene, song, travel: LEVELS[level].travel, ease: save.fails[level], auto: +dbg.get('auto') || 0, safeTop, onEnd: finish });
+    game = new Game({ scene, song, travel: LEVELS[level].travel, ease: save.fails[level], auto: +dbg.get('auto') || 0, safeTop, onEnd: finish, pals: (c, g) => palsInGame(c, g, save.met) });
     if (dbg.has('at')) { const at = +dbg.get('at'); game.notes = game.notes.filter(n => n.t > at); game.pos = at - 1; game.max = game.notes.reduce((s, n) => s + game.worth(n) + (n.dur ? 1 : 0), 0); }
     go('game'); game.start(); wake(true);
   } catch (e) { console.error(e); toast('Die Musik konnte nicht geladen werden. Tipp noch einmal auf Spielen.'); menu(); }
@@ -185,6 +209,10 @@ tap('resume', () => { go('game'); game.resume(); }); tap('restart', () => startL
 tap('giftline', () => { if (save.opened[level]) reveal(false); else if (save.won[level]) openGift(); });
 tap('revealDone', () => { if ($('revealDone').dataset.next) level++; menu(); });
 $('pause').addEventListener('click', pauseGame);
+$('pals').addEventListener('pointerdown', e => { audio.unlock(); const p = pack.hit(e.clientX - stage.getBoundingClientRect().left); if (p) pack.poke(p, H - safeBot - 15, W / 390); });
+$('pals').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const p = pack.a.filter(q => q.on)[(Math.random() * save.met.filter(Boolean).length) | 0]; p && pack.poke(p, H - safeBot - 15, W / 390); } });
+// Sind alle vier da, startet ein Tipp auf den Schriftzug den Schlitten noch einmal
+document.querySelector('.wordmark').addEventListener('click', () => { if (save.met.every(Boolean)) { audio.unlock(); pack.startSleigh(); } });
 // Paket: sofort beim Berühren reagieren
 $('giftbtn').addEventListener('pointerdown', e => { if (!show) return; e.preventDefault(); const r = stage.getBoundingClientRect(); show.tap(e.clientX - r.left, e.clientY - r.top); if (show.taps) $('gifthint').textContent = show.taps >= TAPS ? '' : HINTS[show.taps]; });
 $('giftbtn').addEventListener('keydown', e => { if (show && (e.key === 'Enter' || e.key === ' ') && !e.repeat) { show.tap(W / 2, H / 2); $('gifthint').textContent = show.taps >= TAPS ? '' : HINTS[show.taps]; } });
@@ -211,10 +239,12 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  if (screen === 'title') { useScene(0).back(ctx, T, 1, 0.3, 0); scene.flakes(ctx, T, dt); }
+  if (screen === 'title') { useScene(0).back(ctx, T, 1, 0.3, 0); if (save.met.some(Boolean)) pack.draw(ctx, T, dt, H * 0.62, W / 390, 74); scene.flakes(ctx, T, dt); }
   else if (screen === 'menu' || screen === 'settings' || screen === 'how') { drawMenu(dt); if (screen === 'how') drawHow(); }
+
   else if (screen === 'gift' && show) { if (game) scene.back(ctx, T, 1, 0, 0); else drawMenu(dt); show.update(dt); if (show) show.draw(ctx); }
   else if (game) { if (screen === 'game') lag += (dt - lag) * 0.01; game.update(dt, T); game.draw(ctx, dt); }
+  drawOver(dt);
   if (dbg.has('fps')) { fps.push(performance.now() - now); if (fps.length > 60) fps.shift(); ctx.fillStyle = '#fff'; ctx.font = '14px monospace'; ctx.textAlign = 'left'; ctx.fillText((fps.reduce((a, b) => a + b, 0) / fps.length).toFixed(1) + 'ms', 8, H - 12); }
 }
 const fps = [];
@@ -227,4 +257,4 @@ $('installHint').hidden = !(ios && !standalone);
 buildMenu(); layout(); go('title'); requestAnimationFrame(frame);
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layout, 120); });
 if ('serviceWorker' in navigator && !dbg.has('nosw') && !local) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (local) window.__w = { get game() { return game; }, get show() { return show; }, get screen() { return screen; }, save, audio, startLevel, menu, openGift, reveal, finish, setLevel: i => { level = i; } };
+if (local) window.__w = { get game() { return game; }, get show() { return show; }, get screen() { return screen; }, save, audio, pack, greet, startLevel, menu, openGift, reveal, finish, setLevel: i => { level = i; } };

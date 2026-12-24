@@ -31,6 +31,7 @@
 <body>
 <div id="app" data-screen="title">
   <canvas id="stage" aria-hidden="true"></canvas>
+  <canvas id="over" aria-hidden="true" hidden></canvas>
 
   <section class="screen" id="title">
     <div class="title-top">
@@ -60,6 +61,8 @@
       <button class="btn gold" id="play">Spielen</button>
       <button class="giftline" id="giftline"><span id="giftpic"></span><span id="gifttext"></span></button>
     </div>
+    <button id="pals" aria-label="Deine Begleiter" hidden></button>
+    <p id="bubble" role="status"></p>
   </section>
 
   <section class="screen" id="hud"><button class="round" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button></section>

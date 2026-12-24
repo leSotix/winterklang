@@ -9,6 +9,9 @@ Ein weihnachtliches Musikspiel fürs iPhone. Eisblöcke gleiten im Takt auf vier
 | 3 | Christkindlmarkt | Deck the Halls | Schneekugel zum Schütteln |
 | 4 | Kapelle in der Heiligen Nacht | Stille Nacht | Weihnachtsbrief |
 
+## Versteckte Begleiter
+Nach jedem geschafften Level (ab einem Stern) kommt im Menü jemand dazu und läuft ab dann überall mit: Häschen, Füchschen, eine Dose „Elch Energy“ und zum Schluss das Eisbärchen, das alle im Schlitten abholt. Im Menü reagiert jeder anders auf Antippen. Sind alle vier da, startet ein Tipp auf den Schriftzug „Winterklang“ den Schlitten noch einmal.
+
 ## Persönlich machen
 In `js/config.js` stehen Name, Absender, alle Geschenktexte sowie Datum, Ort und Sitzplatz fürs Musical. Leere Felder werden nicht angezeigt.
 
