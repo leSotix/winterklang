@@ -73,9 +73,6 @@ export function starPath(c, x, y, r, inner = 0.46, rot = -Math.PI / 2, n = 5) {
   }
   c.closePath();
 }
-export function heartPath(c, x, y, r) {
-  c.beginPath(); c.moveTo(x, y + r * 0.95); c.bezierCurveTo(x - r * 1.75, y - r * 0.15, x - r * 0.95, y - r * 1.35, x, y - r * 0.5); c.bezierCurveTo(x + r * 0.95, y - r * 1.35, x + r * 1.75, y - r * 0.15, x, y + r * 0.95); c.closePath();
-}
 export function rrect(c, x, y, w, h, r) {
   c.beginPath();
   if (c.roundRect) c.roundRect(x, y, w, h, r);

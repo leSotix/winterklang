@@ -1,7 +1,7 @@
 // Spielrunde: Eislichter gleiten über die Bahn auf die Spielerin zu
 import { audio } from './audio.js';
 import { FX } from './fx.js';
-import { clamp, lerp, smooth, backOut, TAU, hex, mixc, stamp, flake, starPath, heartPath, glow } from './gfx.js';
+import { clamp, lerp, smooth, backOut, TAU, hex, mixc, stamp, flake, starPath, glow } from './gfx.js';
 
 export const FONT = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif';
 export const STARS = [0.35, 0.58, 0.78];
@@ -111,7 +111,7 @@ export class Game {
     this.fx.fly(x, y, b[0], b[1], gold ? '#ffd36b' : this.tint, 15 * this.u, () => { const i = clamp(Math.round(this.progress() * 29), 0, 29); this.bulbPop[i] = 1; });
   }
   ratio() { return this.score / this.max; }
-  // Lichterkette: das dritte Herz hängt bei 93 % der Kette
+  // Lichterkette: der dritte Stern hängt bei 93 % der Kette
   progress(r = this.ratio()) { return clamp((r / this.need[2]) * 0.93, 0, 1); }
   bulbXY(f) { const { W, u } = this, x0 = 18 * u, x1 = W - 66 * u, y = this.safeTop + 30 * u; return [lerp(x0, x1, f), y + Math.sin(f * Math.PI) * 11 * u + Math.sin(f * Math.PI * 5) * 1.5 * u]; }
 
@@ -132,7 +132,7 @@ export class Game {
       }
       while (this.first < this.notes.length && this.notes[this.first].state >= 2 && this.notes[this.first].t + this.notes[this.first].dur < t - 0.6) this.first++;
       const r = this.ratio();
-      this.need.forEach((s, i) => { if (!this.starAt[i] && r >= s) { this.starAt[i] = clockT; audio.star(i); const [x, y] = this.bulbXY((s / this.need[2]) * 0.93); this.fx.burst(x, y, this.u, ['#ff6f8b', '#ffffff'], 20); } });
+      this.need.forEach((s, i) => { if (!this.starAt[i] && r >= s) { this.starAt[i] = clockT; audio.star(i); const [x, y] = this.bulbXY((s / this.need[2]) * 0.93); this.fx.burst(x, y, this.u, ['#ffe27a', '#ffffff'], 20); } });
       if (t > this.last + 2.2 || t > this.song.seconds - 0.2) { this.over = true; audio.stop(1.2); this.onEnd(this.result()); }
     }
     this.shown = lerp(this.shown, this.progress(), 1 - Math.exp(-dt * 5));
@@ -262,8 +262,8 @@ export class Game {
     }
     this.need.forEach((s, i) => {
       const [x, y] = this.bulbXY((s / this.need[2]) * 0.93), got = this.starAt[i], k = got ? 1 + 0.7 * Math.max(0, 1 - (this.clockT - got) * 2) : 1;
-      if (got) { c.globalCompositeOperation = 'lighter'; stamp(c, '#ff6f8b', x, y + 3 * u, 32 * u * k, 0.8); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
-      heartPath(c, x, y + 4 * u, 11.5 * u * k); c.lineJoin = 'round'; c.lineWidth = 3 * u; c.strokeStyle = got ? '#ffe3e9' : '#dbe7ff'; c.stroke(); c.fillStyle = got ? '#ff4d6d' : '#26345f'; c.fill();
+      if (got) { c.globalCompositeOperation = 'lighter'; stamp(c, '#ffc94d', x, y + 3 * u, 32 * u * k, 0.8); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+      starPath(c, x, y + 3 * u, 12.5 * u * k, 0.5); c.lineJoin = 'round'; c.lineWidth = 3 * u; c.strokeStyle = got ? '#fff6d0' : '#dbe7ff'; c.stroke(); c.fillStyle = got ? '#ffc94d' : '#26345f'; c.fill();
     });
     // Serie und Urteil
     c.textAlign = 'center'; c.textBaseline = 'middle';

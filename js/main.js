@@ -88,14 +88,14 @@ function buildMenu() {
   });
   $('tree').addEventListener('scroll', () => { const i = clamp(Math.round($('tree').scrollLeft / (baubles[0].b.offsetWidth || 1)), 0, 3); if (i !== level) { level = i; audio.thud(); info(); } }, { passive: true });
 }
-const heartSvg = on => `<svg viewBox="-12 -12 24 24" class="${on ? 'got' : ''}" aria-hidden="true"><path d="M0 9.6C-17-1.5-9.4-13.6 0-5 9.4-13.6 17-1.5 0 9.6Z" fill="${on ? '#ff4d6d' : 'rgba(10,22,70,.65)'}" stroke="${on ? '#ffd9e1' : 'rgba(190,215,255,.6)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const starSvg = on => `<svg viewBox="-12 -12 24 24" class="${on ? 'got' : ''}" aria-hidden="true"><path d="M0-10 2.9-3.9 9.6-3 4.7 1.7 5.9 8.3 0 5.1-5.9 8.3-4.7 1.7-9.6-3-2.9-3.9Z" fill="${on ? '#ffc94d' : 'rgba(10,22,70,.65)'}" stroke="${on ? '#fff3c4' : 'rgba(190,215,255,.6)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 function info() {
   const l = LEVELS[level], open = unlocked(level), won = save.won[level], op = save.opened[level];
-  $('lvName').textContent = l.name; $('lvSong').textContent = open ? save.custom[level] || l.title : `Hol zuerst ein Herz in „${LEVELS[level - 1].name}“`;
-  $('lvStars').innerHTML = [0, 1, 2].map(i => heartSvg(save.stars[level] > i)).join(''); $('lvStars').setAttribute('aria-label', `${save.stars[level]} von 3 Herzen`);
+  $('lvName').textContent = l.name; $('lvSong').textContent = open ? save.custom[level] || l.title : `Hol zuerst einen Stern in „${LEVELS[level - 1].name}“`;
+  $('lvStars').innerHTML = [0, 1, 2].map(i => starSvg(save.stars[level] > i)).join(''); $('lvStars').setAttribute('aria-label', `${save.stars[level]} von 3 Sternen`);
   diffLabel(); $('play').disabled = !open; $('play').textContent = open ? (save.stars[level] ? 'Nochmal spielen' : 'Spielen') : 'Noch verschlossen';
   $('giftpic').replaceChildren(artGift(level, 64, op ? { open: 1, light: 0.35 } : {}));
-  $('gifttext').textContent = op ? `${CONFIG.gifts[level].title} ansehen` : won ? 'Dein Geschenk wartet. Auspacken!' : 'Mit 3 Herzen darfst du dieses Geschenk auspacken';
+  $('gifttext').textContent = op ? `${CONFIG.gifts[level].title} ansehen` : won ? 'Dein Geschenk wartet. Auspacken!' : 'Mit 3 Sternen darfst du dieses Geschenk auspacken';
   $('giftline').classList.toggle('ready', won && !op); $('giftline').disabled = !won;
   if (open && !save.custom[level]) audio.ctx && audio.song(l.song, save.speed).catch(() => {});
 }
@@ -146,10 +146,10 @@ function finish(r) {
   if (r.stars < 3) save.fails[level] = Math.min(4, save.fails[level] + 1); else save.won[level] = true;
   save.stars[level] = Math.max(save.stars[level], r.stars); save.best[level] = Math.max(save.best[level], r.points); persist();
   setTimeout(() => {
-    $('rstars').innerHTML = [0, 1, 2].map(i => heartSvg(r.stars > i)).join(''); [...$('rstars').children].forEach((s, i) => { s.style.animationDelay = `${0.35 + i * 0.42}s`; if (r.stars > i) setTimeout(() => screen === 'result' && audio.star(i), 420 + i * 420); });
-    $('rtitle').textContent = r.full && r.stars === 3 ? 'Fehlerfrei!' : ['Gleich nochmal', 'Ein Anfang', 'Fast geschafft', 'Drei Herzen!'][r.stars];
+    $('rstars').innerHTML = [0, 1, 2].map(i => starSvg(r.stars > i)).join(''); [...$('rstars').children].forEach((s, i) => { s.style.animationDelay = `${0.35 + i * 0.42}s`; if (r.stars > i) setTimeout(() => screen === 'result' && audio.star(i), 420 + i * 420); });
+    $('rtitle').textContent = r.full && r.stars === 3 ? 'Fehlerfrei!' : ['Gleich nochmal', 'Ein Anfang', 'Fast geschafft', 'Drei Sterne!'][r.stars];
     const left = Math.max(1, Math.ceil((1 - r.ratio / r.need) * 100));
-    $('rtext').textContent = first3 ? 'Schau mal nach oben …' : r.stars === 3 ? 'Alle Lichter leuchten.' : `Dir fehlen noch ${left} % bis zum dritten Herz${save.won[level] ? '.' : ' und zum Geschenk. Beim nächsten Mal hilft dir das Christkind ein bisschen.'}`;
+    $('rtext').textContent = first3 ? 'Schau mal nach oben …' : r.stars === 3 ? 'Alle Lichter leuchten.' : `Dir fehlen noch ${left} % bis zum dritten Stern${save.won[level] ? '.' : ' und zum Geschenk. Beim nächsten Mal hilft dir das Christkind ein bisschen.'}`;
     $('rpoints').textContent = r.points.toLocaleString('de-AT'); $('rcombo').textContent = r.best; $('rmiss').textContent = r.count.miss;
     $('ractions').classList.toggle('wait', first3); go('result');
     if (r.stars) game && game.fx.confetti(W / 2, H * 0.42, W / 390, ['#ffd36b', '#ff7a6b', '#8fe0ff', '#ffffff'], 30 + r.stars * 20);
@@ -199,7 +199,7 @@ $('songFile').addEventListener('change', async e => {
 for (const [id, k] of [['sMusic', 'music'], ['sFx', 'fx']]) $(id).addEventListener('input', e => { save[k] = +e.target.value; audio.setVolumes({ [k]: save[k] }); persist(); });
 $('sFx').addEventListener('change', () => audio.star(1));
 $('sOff').addEventListener('input', e => { save.offset = +e.target.value; $('sOffOut').textContent = `${save.offset} ms`; persist(); });
-let armed = 0; $('reset').addEventListener('click', e => { if (Date.now() - armed < 4000) { resetProgress(); armed = 0; e.target.textContent = 'Alle Geschenke wieder einpacken'; toast('Alles ist wieder eingepackt.'); level = 0; menu(); } else { armed = Date.now(); e.target.textContent = 'Nochmal tippen: Herzen und Geschenke zurücksetzen'; setTimeout(() => (e.target.textContent = 'Alle Geschenke wieder einpacken'), 4000); } });
+let armed = 0; $('reset').addEventListener('click', e => { if (Date.now() - armed < 4000) { resetProgress(); armed = 0; e.target.textContent = 'Alle Geschenke wieder einpacken'; toast('Alles ist wieder eingepackt.'); level = 0; menu(); } else { armed = Date.now(); e.target.textContent = 'Nochmal tippen: Sterne und Geschenke zurücksetzen'; setTimeout(() => (e.target.textContent = 'Alle Geschenke wieder einpacken'), 4000); } });
 
 /* ---------- Anleitungsbilder ---------- */
 function drawHow() {
