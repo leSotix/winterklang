@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#0c1a4a;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="module">
+import { rng, TAU, hex, mixc, stamp, flake, sky, stars, hills, fir, mountain, glow } from '../js/gfx.js';
+const q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight, d = devicePixelRatio, cv = document.getElementById('c'); cv.width = W * d; cv.height = H * d; const c = cv.getContext('2d'); c.scale(d, d);
+const r = rng(8);
+if (q.has('splash')) { // Startbild: ruhiger Himmel, damit der Übergang ins Spiel nicht blitzt
+  sky(c, W, H, [[0, '#0c1a4a'], [0.2, '#2b4389'], [0.29, '#c98aa2'], [0.3, '#7f9ed0'], [0.6, '#2c5c98'], [1, '#123a70']]); c.save(); c.translate(W / 2, H * 0.47); c.globalAlpha = .9; c.drawImage(flake('#ffffff', 1), -44, -44, 88, 88); c.restore();
+} else {
+  const S = W / 100, k = q.has('mask') ? 0.8 : 1; c.save();
+  sky(c, W, H, [[0, '#10205c'], [0.5, '#3d5bb0'], [0.8, '#f0a094'], [1, '#ffcf9f']]); stars(c, W, H * 0.6, 26, r);
+  c.translate(W / 2, H / 2); c.scale(k, k); c.translate(-W / 2, -H / 2);
+  mountain(c, r, W * 0.12, H * 0.86, 62 * S, 38 * S, { lit: '#ffe9da', shade: '#4c5da3', rock: '#39457d', haze: '#9b8dbd' }); mountain(c, r, W * 0.92, H * 0.86, 66 * S, 44 * S, { lit: '#ffe9da', shade: '#4c5da3', rock: '#39457d', haze: '#9b8dbd' });
+  const g = c.createLinearGradient(0, H * 0.78, 0, H); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#a9ccf0'); hills(c, r, W * 1.4, H * 0.83, 2.2 * S, H * 1.4, g, 4); c.save(); c.translate(-W * 0.3, 0); hills(c, r, W * 0.6, H * 0.84, 2 * S, H * 1.4, g, 3); c.restore();
+  stamp(c, '#ffc86a', W / 2, H * 0.56, 56 * S, 0.75); c.globalAlpha = 1;
+  // Kugel
+  const x = W / 2, y = H * 0.565, R = 31 * S; c.strokeStyle = '#ffe7a3'; c.lineWidth = 1.5 * S; c.beginPath(); c.moveTo(x, -H * 0.2); c.lineTo(x, y - R - 9 * S); c.stroke(); c.lineWidth = 2.1 * S; c.beginPath(); c.arc(x, y - R - 7 * S, 3.6 * S, 0, TAU); c.stroke();
+  let b = c.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R); b.addColorStop(0, '#ff7d86'); b.addColorStop(0.45, '#d92f50'); b.addColorStop(0.88, '#8d1238'); b.addColorStop(1, '#c4476b'); c.fillStyle = b; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
+  c.drawImage(flake('#ffffff', 1), x - R * 0.82, y - R * 0.8, R * 1.64, R * 1.64);
+  b = c.createLinearGradient(x - 8 * S, 0, x + 8 * S, 0); b.addColorStop(0, '#c08430'); b.addColorStop(0.4, '#fff0b8'); b.addColorStop(1, '#b8792a'); c.fillStyle = b; c.beginPath(); c.moveTo(x - 7 * S, y - R - 4.5 * S); c.lineTo(x + 7 * S, y - R - 4.5 * S); c.lineTo(x + 8.4 * S, y - R + 2.4 * S); c.lineTo(x - 8.4 * S, y - R + 2.4 * S); c.fill();
+  c.save(); c.translate(x, y); c.rotate(-0.62); b = c.createLinearGradient(0, -R * 0.92, 0, -R * 0.55); b.addColorStop(0, 'rgba(255,255,255,.85)'); b.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = b; c.beginPath(); c.ellipse(0, -R * 0.74, R * 0.42, R * 0.16, 0, 0, TAU); c.fill(); c.restore(); c.restore();
+}
+document.title = 'fertig';
+</script>

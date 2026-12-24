@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Winterklang</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Ein weihnachtliches Musikspiel mit Geschenken zum Auspacken">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0c1a4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Winterklang">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/start/750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/start/828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/1320x2868.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app" data-screen="title">
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <section class="screen" id="title">
+    <div class="title-top">
+      <h1>Winterklang</h1>
+      <p id="dedication"></p>
+    </div>
+    <div class="title-bottom">
+      <button class="btn gold" id="enter">Los geht’s</button>
+      <p class="hint" id="installHint" hidden>
+        Als App sichern: unten auf
+        <svg viewBox="0 0 24 24" width="17" height="17" role="img" aria-label="Teilen"><path d="M12 3v12M8 6.5 12 2.7l4 3.8M7 10H5.5v11h13V10H17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        tippen, dann „Zum Home-Bildschirm“
+      </p>
+    </div>
+  </section>
+
+  <section class="screen" id="menu">
+    <header class="bar">
+      <span class="wordmark">Winterklang</span>
+      <button class="round" id="openSettings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
+    </header>
+    <div id="tree" tabindex="-1"></div>
+    <div class="info">
+      <h2 id="lvName"></h2>
+      <p id="lvSong"></p>
+      <div class="stars" id="lvStars"></div>
+      <button class="btn gold" id="play">Spielen</button>
+      <button class="giftline" id="giftline"><span id="giftpic"></span><span id="gifttext"></span></button>
+    </div>
+  </section>
+
+  <section class="screen" id="hud"><button class="round" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button></section>
+
+  <section class="screen sheet" id="how">
+    <div class="panel">
+      <h2>So spielst du</h2>
+      <div class="how">
+        <canvas width="264" height="176" id="how0"></canvas><p>Tippe jeden Eisblock an, sobald er auf den Schneekristallen liegt.</p>
+        <canvas width="264" height="176" id="how1"></canvas><p>Hängt eine Lichterkette dran, bleibst du mit dem Finger drauf, bis sie zu Ende ist.</p>
+        <canvas width="264" height="176" id="how2"></canvas><p>Zwei verbundene Blöcke tippst du gleichzeitig an, am besten mit beiden Daumen.</p>
+      </div>
+      <button class="btn gold" id="howGo">Verstanden</button>
+    </div>
+  </section>
+
+  <section class="screen sheet" id="paused">
+    <div class="panel small">
+      <h2>Pause</h2>
+      <button class="btn gold" id="resume">Weiterspielen</button>
+      <button class="btn" id="restart">Von vorn</button>
+      <button class="btn" id="quit">Zur Auswahl</button>
+    </div>
+  </section>
+
+  <section class="screen" id="result">
+    <div class="rstars" id="rstars"></div>
+    <h2 id="rtitle"></h2>
+    <p id="rtext"></p>
+    <dl class="rstats"><div><dt>Punkte</dt><dd id="rpoints"></dd></div><div><dt>Längste Serie</dt><dd id="rcombo"></dd></div><div><dt>Verpasst</dt><dd id="rmiss"></dd></div></dl>
+    <div class="ractions" id="ractions"><button class="btn gold" id="ragain">Nochmal</button><button class="btn" id="rmenu">Zur Auswahl</button></div>
+  </section>
+
+  <section class="screen" id="gift"><p id="gifthint" aria-live="polite"></p><button id="giftbtn" aria-label="Auf das Geschenk drücken"></button></section>
+
+  <section class="screen" id="reveal">
+    <div id="card"></div>
+    <button class="btn gold" id="revealDone">Weiter</button>
+  </section>
+
+  <section class="screen sheet" id="settings">
+    <div class="panel">
+      <h2>Einstellungen</h2>
+      <label class="slider">Musik<input type="range" id="sMusic" min="0" max="1" step="0.05"></label>
+      <label class="slider">Melodie und Effekte<input type="range" id="sFx" min="0" max="1" step="0.05"></label>
+      <label class="slider">Verzögerung ausgleichen <output id="sOffOut"></output><input type="range" id="sOff" min="-100" max="300" step="10"></label>
+      <p class="note">Mit Bluetooth-Kopfhörern kommt der Ton später an. Schieb nach rechts, bis Bild und Musik zusammenpassen.</p>
+      <h3>Eigene Songs</h3>
+      <p class="note">Wähl für ein Level eine Audiodatei von deinem iPhone. Die Noten dazu entstehen automatisch, die Datei bleibt auf dem Gerät.</p>
+      <div id="songs"></div>
+      <input type="file" id="songFile" accept="audio/*,.mp3,.m4a,.wav,.aac" hidden>
+      <h3>Spielstand</h3>
+      <button class="btn" id="reset">Alle Geschenke wieder einpacken</button>
+      <button class="btn gold" id="closeSettings">Fertig</button>
+    </div>
+  </section>
+
+  <div id="busy" hidden><span></span><p id="busyText"></p></div>
+  <div id="toast" role="status"></div>
+</div>
+<div id="turn"><p>Dreh dein iPhone ins Hochformat</p></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

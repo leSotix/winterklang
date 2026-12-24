@@ -1,0 +1,1 @@
+{ "name": "winterklang", "private": true, "type": "module", "scripts": { "start": "node tools/server.mjs", "test": "node tools/test-audio.mjs" } }
