@@ -29,6 +29,16 @@ p { line-height: 1.42; }
 .btn:focus-visible, .round:focus-visible, .diffs button:focus-visible, .giftline:focus-visible, .knoten:focus-visible, .klein:focus-visible, .reiter button:focus-visible, #wer button:focus-visible, #futter button:focus-visible, .stuecke button:focus-visible, #nOrt button:focus-visible, .wordmark:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 .round { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; border: 0; color: #fff; background: rgba(10, 20, 62, .6); cursor: pointer; touch-action: manipulation; }
 
+/* YouTube-Video: große Leinwand über der Trommel, im Level hängt sie unter der Lichterkette */
+#tube { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); width: min(100% - 32px, 356px); aspect-ratio: 356 / 200; min-height: 200px; visibility: hidden; pointer-events: none; }
+#tubeBox { width: 100%; height: 100%; border-radius: 14px; overflow: hidden; background: #050a24; box-shadow: 0 0 0 3px #ffd98a, 0 0 34px rgba(255, 200, 110, .45); } #tubeBox iframe { display: block; width: 100%; height: 100%; border: 0; }
+#app[data-screen="takt"] #tube.da { visibility: visible; top: calc(var(--st) + 62px); } #app[data-screen="game"] #tube.da { visibility: visible; top: calc(max(var(--st), 8px) + 58px); }
+#tube.frei { pointer-events: auto; } #tubeHint { position: absolute; top: calc(100% + 12px); left: 0; right: 0; padding: 11px 14px; border-radius: 14px; background: #fffaf0; color: #2a1c4d; font-weight: 600; font-size: 15.5px; line-height: 1.35; text-align: center; box-shadow: 0 8px 24px rgba(4, 10, 40, .45); }
+#takt { z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(var(--st) + 14px) 16px calc(var(--sb) + 14px); background: linear-gradient(#10205c, #1c3a86 55%, #10245f); text-align: center; } #takt h2 { color: #fffaf0; font-size: 27px; line-height: 36px; }
+.leinwand { flex: none; width: min(100%, 356px); aspect-ratio: 356 / 200; min-height: 200px; } #tkText { min-height: 2.84em; font-size: 16px; max-width: 340px; } #tkLichter { display: flex; gap: 6px; justify-content: center; } #tkLichter i { width: 13px; height: 17px; border-radius: 50%; background: #3c4a74; transition: background .15s; } #tkLichter i.an { background: #ffd36b; box-shadow: 0 0 12px #ffc94d; }
+#tkPad { flex: 1 1 auto; min-height: 92px; max-height: 210px; aspect-ratio: 1; border-radius: 50%; border: 9px solid #c8443f; outline: 3px dashed #ffd98a; outline-offset: -7px; color: #5a2410; background: radial-gradient(#fffaf0, #f6dfb8 72%, #e2bd85); font: 800 25px/1.1 var(--ui); cursor: pointer; touch-action: none; transition: transform .09s; } #tkPad.schlag { transform: scale(.93); } #tkPad:focus-visible { outline: 4px solid #fff; }
+#takt .btn { width: 100%; max-width: 356px; margin-top: 8px; } .zwei.gleich { grid-template-columns: 1fr 1fr; width: 100%; max-width: 356px; }
+
 /* Start */
 #title { display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; padding: calc(var(--st) + 7vh) 24px calc(var(--sb) + 5vh); }
 #title > * { pointer-events: auto; }
@@ -95,8 +105,10 @@ p { line-height: 1.42; }
 .how canvas { width: 122px; height: 81px; border-radius: 14px; }
 .slider { display: grid; grid-template-columns: 1fr auto; font-weight: 700; font-size: 16.5px; gap: 5px; }
 .slider input { grid-column: 1 / -1; width: 100%; height: 34px; accent-color: var(--gold); }
+.switch { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 16px; background: rgba(6, 16, 56, .5); font-size: 14.5px; line-height: 1.35; cursor: pointer; } .switch b { display: block; font-size: 16.5px; }
+.switch input { appearance: none; -webkit-appearance: none; width: 58px; height: 34px; margin: 0; border: 0; border-radius: 17px; background: #46578f; position: relative; transition: background .2s; cursor: pointer; } .switch input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 28px; height: 28px; border-radius: 50%; background: #fff; transition: transform .2s; } .switch input:checked { background: var(--gold); } .switch input:checked::after { transform: translateX(24px); }
 .note { font-size: 14.5px; color: #bcd4f4; margin-top: -7px; }
-input:not([type=range]) { font: 500 17px/1.2 var(--ui); width: 100%; min-width: 0; min-height: 50px; padding: 0 14px; color: #1c1c48; background: #fffdf8; border: 2px solid #8fb4ee; border-radius: 14px; -webkit-user-select: text; user-select: text; appearance: none; -webkit-appearance: none; }
+input:not([type=range], [type=checkbox]) { font: 500 17px/1.2 var(--ui); width: 100%; min-width: 0; min-height: 50px; padding: 0 14px; color: #1c1c48; background: #fffdf8; border: 2px solid #8fb4ee; border-radius: 14px; -webkit-user-select: text; user-select: text; appearance: none; -webkit-appearance: none; }
 input::placeholder { color: #6a6f94; }
 .klein { font: 700 15.5px/1.15 var(--ui); min-height: 46px; padding: 0 15px; color: var(--ice); background: rgba(150, 195, 255, .22); border: 0; border-radius: 13px; cursor: pointer; touch-action: manipulation; }
 .klein.gold { color: #3a2005; background: linear-gradient(#ffe08a, #ffc03c); }
@@ -187,5 +199,5 @@ input::placeholder { color: #6a6f94; }
 @media (max-height: 700px) { .how { grid-template-columns: 92px 1fr; font-size: 14.5px; gap: 8px 12px; } .how canvas { width: 92px; height: 61px; } .panel h2 { font-size: 25px; } .panel { padding: 20px 18px; gap: 10px; } #reveal { gap: 18px; } .ticket h2 { font-size: 33px; } .ticket .txt, .case .txt { font-size: 16px; } .case canvas { max-height: 38vh; object-fit: cover; }
   .info { padding-top: 21px; } .info h2 { font-size: 23px; } .lvline { margin: 4px 0 15px; } .playrow .btn { min-height: 50px; padding-top: 12px; padding-bottom: 12px; } .giftline { margin-top: 8px; min-height: 42px; } .giftline canvas { width: 36px; height: 36px; } .round.big { width: 52px; height: 52px; } #side { gap: 7px; } .wohn { height: 56%; gap: 7px; } .wer button { height: 52px; } .wer canvas { width: 48px !important; height: 50px !important; } #futter button { height: 60px; } .reiter button { min-height: 38px; }
   .rstars svg { width: 66px; height: 66px; } .rstars svg:nth-child(2) { width: 86px; height: 86px; } #rtitle { font-size: 31px; } #rtext { font-size: 15.5px; } .rstats dd { font-size: 22px; } .viere.kopf { top: -20px; } }
-@media (max-height: 600px) { #rpals { display: none; } }
+@media (max-height: 600px) { #rpals { display: none; } #takt { gap: 7px; padding-top: calc(var(--st) + 8px); } #app[data-screen="takt"] #tube.da { top: calc(var(--st) + 51px); } #tkText { font-size: 14.5px; } #takt .btn { padding: 11px; min-height: 48px; } }
 @media (prefers-reduced-motion: reduce) { .giftline.ready canvas { animation: none; } }

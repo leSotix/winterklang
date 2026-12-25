@@ -6,8 +6,8 @@ const blank = () => ({
   v: 2, stars: fill(0), won: fill(false), opened: fill(false), fails: fill(0), met: fill(false).slice(0, 4), tutorial: false, last: 0,
   rec: {},            // Rekorde: rec[Level][Schwierigkeit] = { p Punkte, c Serie, m Verpasst, s Sterne, r Anteil, d Datum }
   pals: [pal(), pal(), pal(), pal()], korb: { karotte: 2, beeren: 2, zucker: 2, fisch: 2, keks: 3 }, seen: [], eggs: {}, tag: '',
-  own: [],            // eigene Level: { id, name, scene, key, from, stars, fails }
-  diff: 'normal', music: 0.9, fx: 0.9, offset: 0, pc: { url: '', code: '' },
+  own: [],            // eigene Level: { id, name, scene, key, from, stars, fails }, bei YouTube-Leveln statt key: tube { id, from, end, taps }
+  diff: 'normal', music: 0.9, fx: 0.9, band: false, offset: 0, pc: { url: '', code: '' },
 });
 export const save = blank();
 function load(old) {
@@ -25,7 +25,7 @@ function load(old) {
 try { const s = localStorage.getItem(KEY); if (s) load(JSON.parse(s)); } catch { /* neuer Spielstand */ }
 export function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* privater Modus */ } }
 // Eigene Level und Einstellungen bleiben, alles Erspielte wird wieder eingepackt
-export function resetProgress() { const b = blank(); for (const k in b) if (!['v', 'own', 'diff', 'music', 'fx', 'offset', 'pc'].includes(k)) save[k] = b[k]; for (const o of save.own) o.stars = o.fails = 0; persist(); }
+export function resetProgress() { const b = blank(); for (const k in b) if (!['v', 'own', 'diff', 'music', 'fx', 'band', 'offset', 'pc'].includes(k)) save[k] = b[k]; for (const o of save.own) o.stars = o.fails = 0; persist(); }
 
 /* ---------- Rekorde ---------- */
 export const total = () => save.stars.reduce((a, b) => a + b, 0) + save.own.reduce((a, o) => a + Math.min(1, o.stars), 0);

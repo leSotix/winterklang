@@ -15,9 +15,9 @@ const WORD = { perfect: 'Perfekt!', great: 'Super', ok: 'Gut', miss: 'Vorbei' };
 const COL = { perfect: '#ffe27a', great: '#9ff0ff', ok: '#d6e2ff', miss: '#ff9a9a' };
 
 export class Game {
-  // opts: { scene, song, travel, slack, mult, ease, auto, safeTop, onEnd, storm, rescue, best0: Rekord als Anteil 0..1, met }
+  // opts: { scene, song, travel, slack, mult, ease, auto, safeTop, onEnd, storm, rescue, solo, best0: Rekord als Anteil 0..1, met }
   constructor(o) {
-    Object.assign(this, o);
+    Object.assign(this, o); this.deck = o.deck || audio; this.veil = o.veil || 0; // deck: Musikquelle, veil: Unterkante der Videoleinwand
     this.fx = new FX();
     this.notes = o.song.notes.map(n => ({ ...n, state: 0, held: 0 }));
     this.max = this.notes.reduce((s, n) => s + this.worth(n) + (n.dur ? 1 : 0), 0);
@@ -31,7 +31,8 @@ export class Game {
     this.slack = o.slack || 1; this.mult = o.mult || 1; this.met = o.met || [];
     // Gefühle der Begleiter: mood -1..1, cry und joy laufen in Sekunden ab
     this.mood = 0; this.cry = 0; this.joy = 0; this.banner = null; this.santaAt = -1; this.goldRain = 0; this.best0 = o.best0 || 0; this.passed = !(o.best0 > 0);
-    this.pos = -1.6; this.paused = true; this.over = false; this.tint = this.scene.def.tint;
+    // solo: ohne Begleitung. Das Vorspiel wäre dann still, also beginnt die Runde kurz vor dem ersten Stein
+    this.pos = o.deck ? 0 : this.solo && this.notes.length ? Math.max(-1.6, this.notes[0].t - Math.max(this.travel, this.spb * 3.3) - 0.5) : -1.6; this.paused = true; this.over = false; this.tint = this.scene.def.tint;
     this.resize();
   }
   worth(n) { return n.gold ? 2 : 1; }
@@ -40,10 +41,10 @@ export class Game {
     const { W, H, hy } = this.scene;
     this.W = W; this.H = H; this.u = Math.min(W / 390, H / 700); this.vy = hy - H * 0.035; this.hit = H * HIT_Y; this.half = W * 0.452; this.cx = W / 2;
   }
-  start() { this.paused = false; audio.play(this.song.music, this.pos); }
-  pause() { if (this.paused || this.over) return false; this.paused = true; this.pos = this.now(); audio.stop(); for (const n of this.notes) if (n.state === 1) this.release(n, true); this.fingers.clear(); return true; }
+  start() { this.paused = false; this.deck.play(this.song.music, this.pos, this.solo); }
+  pause() { if (this.paused || this.over) return false; this.paused = true; this.pos = this.now(); this.deck.stop(); for (const n of this.notes) if (n.state === 1) this.release(n, true); this.fingers.clear(); return true; }
   resume() { this.pos = Math.max(-1.2, this.pos - 1.3); this.start(); }
-  now() { return this.paused ? this.pos : audio.position(); }
+  now() { return this.paused ? this.pos : this.deck.position(); }
 
   proj(z) { return 1 / (1 + K * z); }
   y(p) { return this.vy + (this.hit - this.vy) * p; }
@@ -118,7 +119,7 @@ export class Game {
     if (this.rescue && this.combo > 9) { this.rescue = false; this.joy = 1; this.shout('Häschen rettet deine Serie!', '#ffb3c2'); [84, 88, 91].forEach((m, k) => audio.bell(m, k * 0.06, 0.2)); const [x, y] = spotOf(this, 0); for (let k = 0; k < 14; k++) this.fx.add({ k: 'heart', x, y, vx: (Math.random() - 0.3) * 260 * this.u, vy: -(60 + Math.random() * 200) * this.u, g: 160, life: 1.1, r: (6 + Math.random() * 6) * this.u, c: '#ff7f98' }); return; }
     this.mood = Math.max(-1, this.mood - 0.45); this.cry = 1.6; this.joy = 0; this.lose();
   }
-  lose() { if (this.combo > 9) audio.miss(); this.combo = 0; this.dim = 1; this.shake = 1; this.say('miss'); if (!this.song.tap) audio.dip(); }
+  lose() { if (this.combo > 9) audio.miss(); this.combo = 0; this.dim = 1; this.shake = 1; this.say('miss'); if (!this.song.tap) this.deck.dip(); }
   say(j) { this.word = { j, t: this.clockT }; }
   sendLight(x, y, gain, gold) {
     const b = this.bulbXY(this.progress()); 
@@ -146,7 +147,7 @@ export class Game {
       while (this.first < this.notes.length && this.notes[this.first].state >= 2 && this.notes[this.first].t + this.notes[this.first].dur < t - 0.6) this.first++;
       const r = this.ratio();
       this.need.forEach((s, i) => { if (!this.starAt[i] && r >= s) { this.starAt[i] = clockT; audio.star(i); const [x, y] = this.bulbXY((s / this.need[2]) * 0.93); this.fx.burst(x, y, this.u, ['#ffe27a', '#ffffff'], 20); } });
-      if (t > this.last + 2.2 || t > this.song.seconds - 0.2) { this.over = true; audio.stop(1.2); this.onEnd(this.result()); }
+      if (t > this.last + 2.2 || t > this.song.seconds - 0.2) { this.over = true; this.deck.stop(1.2); this.onEnd(this.result()); }
     }
     this.shown = lerp(this.shown, this.progress(), 1 - Math.exp(-dt * 5));
     this.heat = lerp(this.heat, clamp(this.combo / 40), 1 - Math.exp(-dt * 3));
@@ -169,7 +170,7 @@ export class Game {
     c.save();
     if (this.shake > 0) c.translate(Math.sin(this.clockT * 70) * this.shake * 3 * u, 0);
     scene.back(c, this.clockT, this.shown, this.heat, beat);
-    if (this.santaAt >= 0) { const f = (this.clockT - this.santaAt) / 6.5; if (f < 1) santa(c, lerp(-90 * u, W + 170 * u, f), this.safeTop + (175 - Math.sin(f * Math.PI) * 48) * u, 1.15 * u, this.clockT); }
+    if (this.santaAt >= 0) { const f = (this.clockT - this.santaAt) / 6.5; if (f < 1) santa(c, lerp(-90 * u, W + 170 * u, f), Math.max(this.safeTop + 175 * u, this.veil + 96 * u) - Math.sin(f * Math.PI) * 48 * u, 1.15 * u, this.clockT); }
     this.track(c, beat);
     if (this.pals) this.pals(c, this);
     // von hinten nach vorn zeichnen
@@ -289,7 +290,7 @@ export class Game {
     if (this.best0 > 0) { const [x, y] = this.bulbXY(this.progress(this.best0)), w = Math.sin(this.clockT * 5) * 1.6 * u; c.strokeStyle = '#ffffff'; c.lineWidth = 1.8 * u; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y + 2 * u); c.lineTo(x, y - 21 * u); c.stroke(); c.fillStyle = this.passed ? '#ffc94d' : '#ff5f7f'; c.beginPath(); c.moveTo(x, y - 21 * u); c.quadraticCurveTo(x + 8 * u, y - 23 * u + w, x + 15 * u, y - 16 * u + w); c.quadraticCurveTo(x + 7 * u, y - 14 * u, x, y - 10 * u); c.fill(); }
     // Serie und Urteil
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    const cy = this.safeTop + 92 * u;
+    const cy = Math.max(this.safeTop + 92 * u, this.veil + 36 * u);
     if (this.combo > 4) { const pop = 1 + 0.12 * beat + (this.combat || 0) * 0.35; c.save(); c.translate(W / 2, cy); c.scale(pop, pop); c.font = `800 ${46 * u}px ${FONT}`; c.lineJoin = 'round'; c.lineWidth = 7 * u; c.strokeStyle = 'rgba(8,14,46,.55)'; c.strokeText(this.combo, 0, 0); c.fillStyle = this.heat > 0.6 ? '#ffe27a' : '#ffffff'; c.fillText(this.combo, 0, 0); c.restore(); }
     if (this.word) {
       const e = this.clockT - this.word.t; if (e < 0.6) { const j = this.word.j, s = backOut(e * 7) * (j === 'perfect' ? 1.1 : 1), y = cy + 45 * u - e * 8 * u; c.save(); c.globalAlpha = clamp((0.6 - e) * 5); c.translate(W / 2, y); c.scale(s, s); c.font = `800 ${29 * u}px ${FONT}`; c.lineJoin = 'round'; c.lineWidth = 6 * u; c.strokeStyle = 'rgba(8,14,46,.7)'; c.strokeText(WORD[j], 0, 0); c.fillStyle = COL[j]; c.fillText(WORD[j], 0, 0); c.restore(); }

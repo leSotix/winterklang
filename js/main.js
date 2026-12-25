@@ -11,6 +11,7 @@ import { Huette } from './huette.js';
 import { buch } from './buch.js';
 import { Eigene } from './eigene.js';
 import { ownSong } from './custom.js';
+import { tube } from './tube.js';
 import { reward, skilled, hungry, level as palLevel, drawFood, FOODS } from './tiere.js';
 import { fresh, itemIcon } from './kleidung.js';
 import { find, whenFound } from './eggs.js';
@@ -48,7 +49,7 @@ function drawOver(dt) {
 
 /* ---------- Bildschirme ---------- */
 function go(name) {
-  screen = name; app.dataset.screen = name;
+  screen = name; app.dataset.screen = name; if (!['takt', 'game', 'paused', 'diff'].includes(name)) tube.hide();
   const on = { title: ['title'], menu: ['menu'], game: ['hud'], how: ['how'], paused: ['hud', 'paused'], result: ['result'], gift: ['gift'], reveal: ['reveal'], tiere: ['tiere'], diff: [game ? 'hud' : 'menu', 'diff'] }[name] || ['menu', name];
   for (const s of document.querySelectorAll('.screen')) { const a = on.includes(s.id); s.classList.toggle('on', a); s.inert = !a || (on.length > 1 && s.id !== on[on.length - 1]); }
 }
@@ -61,7 +62,7 @@ function layout() {
   stage.width = W * dpr; stage.height = H * dpr;
   const p = document.createElement('div'); p.style.cssText = 'position:absolute;height:env(safe-area-inset-top,0px)'; app.append(p); safeTop = Math.max(8, p.offsetHeight); p.style.height = 'env(safe-area-inset-bottom,0px)'; safeBot = p.offsetHeight; p.remove(); pack.show(save.met, W, true);
   sceneIx = -1; info(); sizes(true); if (screen === 'menu') center(level, 'instant');
-  if (game) { useScene(own ? own.scene : level); game.safeTop = safeTop; game.resize(scene); }
+  if (game) { useScene(own ? own.scene : level); game.safeTop = safeTop; if (game.deck === tube) game.veil = veil(); game.resize(scene); }
   if (show) show.resize(W, H);
 }
 // Höhe der Tafel unten bestimmt, wo die Schneekante liegt und wie lang die Karte ist
@@ -71,6 +72,7 @@ function sizes(force) {
   $('weg').style.height = karte.layout(W, H, dpr, foot) + 'px'; $('side').style.bottom = H - ridge + (save.met.some(Boolean) ? 70 : 18) * unit() + 'px'; $('pals').style.bottom = H - ridge - 8 + 'px'; $('bubble').style.bottom = H - ridge + 78 * unit() + 'px';
   LEVELS.forEach((_, i) => { const [x, y] = karte.at(i), u = unit(); nodes[i].style.transform = `translate(${x * u - 42}px, ${y * u - 42}px)`; });
 }
+const veil = () => { const r = $('tube').getBoundingClientRect(); return r.bottom - app.getBoundingClientRect().top; };
 function useScene(i) { if (sceneIx !== i) { scene = new Scene(i, W, H, dpr); sceneIx = i; } return scene; }
 
 /* ---------- Karte ---------- */
@@ -143,14 +145,16 @@ async function startLevel(o = null) {
   if (!save.tutorial) { wish = o; go('how'); return; }
   starting = true; const D = DIFFS[save.diff], slow = setTimeout(() => busy(o ? 'Dein Song wird in Noten verwandelt' : 'Die Glocken werden gestimmt'), 160), key = o ? o.id : level, rec = save.rec[key]?.[save.diff];
   try {
-    const song = o ? await ownSong(o, save.diff) : await audio.song(LEVELS[level].song, D.speed, D.dens), place = o ? o.scene : level;
+    const song = o ? await ownSong(o, save.diff) : await audio.song(LEVELS[level].song, D.speed, D.dens), place = o ? o.scene : level, yt = song.tube;
+    if (yt) { await tube.open(yt.id); tube.from = yt.from; tube.speed = yt.speed; } else tube.hide();
     own = o; cheer = null; onward = false; if (!eco && lag > 0.024) { eco = true; layout(); } lag = 0.016; audio.ambient(false); audio.offset = save.offset / 1000; useScene(place);
-    game = new Game({ scene, song, travel: LEVELS[place].travel / D.speed, slack: D.slack, mult: D.mult, storm: save.diff === 'extrem', rescue: skilled(0), best0: rec ? rec.r : 0, met: save.met, ease: o ? o.fails : save.fails[level], auto: +dbg.get('auto') || 0, safeTop, onEnd: finish, pals: (c, g) => palsInGame(c, g, save.met) });
+    game = new Game({ scene, song, deck: yt ? tube : null, travel: (LEVELS[place].travel / D.speed) * (yt ? 1.15 : 1), slack: D.slack, mult: D.mult, storm: save.diff === 'extrem', rescue: skilled(0), solo: !o && !save.band, best0: rec ? rec.r : 0, met: save.met, ease: o ? o.fails : save.fails[level], auto: +dbg.get('auto') || 0, safeTop, onEnd: finish, pals: (c, g) => palsInGame(c, g, save.met) });
     if (dbg.has('at')) { const at = +dbg.get('at'); game.notes = game.notes.filter(n => n.t > at); game.pos = at - 1; game.max = game.notes.reduce((s, n) => s + game.worth(n) + (n.dur ? 1 : 0), 0); }
-    go('game'); game.start(); wake(true);
-  } catch (e) { console.error(e); toast(o ? e.message : 'Die Musik konnte nicht geladen werden. Tipp noch einmal auf Spielen.'); if (screen === 'game' || game) menu(); }
+    go('game'); if (yt) game.veil = veil(); game.start(); wake(true);
+  } catch (e) { console.error(e); toast(o ? e.message : 'Die Musik konnte nicht geladen werden. Tipp noch einmal auf Spielen.'); if (screen === 'game' || game) menu(); else tube.hide(); }
   finally { clearTimeout(slow); busy(null); starting = false; }
 }
+tube.onfail = m => { toast(m, false, 6500); if (screen === 'game' || screen === 'paused') leave(); else if (screen === 'takt') eigene.back(); };
 function pauseGame() { if (screen === 'game' && game && game.pause()) go('paused'); }
 function finish(r) {
   wake(false); const o = own, d = save.diff, D = DIFFS[d], first3 = !o && r.stars === 3 && !save.opened[level], had = new Set(fresh().map(i => i.id)), hits = r.count.perfect + r.count.great + r.count.ok;
@@ -201,7 +205,8 @@ function diffSheet() {
 }
 
 /* ---------- Einstellungen ---------- */
-function settings() { $('sMusic').value = save.music; $('sFx').value = save.fx; $('sOff').value = save.offset; $('sOffOut').textContent = `${save.offset} ms`; }
+$('sBand').addEventListener('change', e => { save.band = e.target.checked; persist(); audio.click(); });
+function settings() { $('sBand').checked = save.band; $('sMusic').value = save.music; $('sFx').value = save.fx; $('sOff').value = save.offset; $('sOffOut').textContent = `${save.offset} ms`; }
 for (const [id, k] of [['sMusic', 'music'], ['sFx', 'fx']]) $(id).addEventListener('input', e => { save[k] = +e.target.value; audio.setVolumes({ [k]: save[k] }); persist(); });
 $('sFx').addEventListener('change', () => audio.star(1));
 $('sOff').addEventListener('input', e => { save.offset = +e.target.value; $('sOffOut').textContent = `${save.offset} ms`; persist(); });
@@ -277,4 +282,4 @@ $('installHint').hidden = !(ios && !standalone); if (!unlocked(level)) level = 0
 layout(); go('title'); requestAnimationFrame(frame);
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!document.activeElement?.matches?.('input')) layout(); }, 120); });
 if ('serviceWorker' in navigator && !dbg.has('nosw') && !local) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (local) window.__w = { get game() { return game; }, get show() { return show; }, get screen() { return screen; }, get W() { return W; }, get H() { return H; }, save, audio, pack, karte, hut, eigene, greet, startLevel, menu, openGift, reveal, finish, select, go, find, shakeGlobe, setLevel: i => { level = i; } };
+if (local) window.__w = { get game() { return game; }, get show() { return show; }, get screen() { return screen; }, get W() { return W; }, get H() { return H; }, save, audio, tube, pack, karte, hut, eigene, greet, startLevel, menu, openGift, reveal, finish, select, go, find, shakeGlobe, setLevel: i => { level = i; } };

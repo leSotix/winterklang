@@ -2,6 +2,7 @@
 import { audio, work } from './audio.js';
 import { save, persist, putSong, getSong, delSong } from './store.js';
 import { DIFFS } from './levels.js';
+import { fit, grid, chart, LEN } from './takt.js';
 export const MAX_SEC = 125;
 const ready = new Map();
 
@@ -43,9 +44,22 @@ export async function addLevel({ name, scene, bytes, from = 0 }) {
   try { await putSong(o.key, { name, bytes }); } catch { throw new Error('Auf dem Gerät ist kein Platz mehr für den Song. Lösch ein älteres Level und probier es noch einmal.'); }
   save.own.push(o); persist(); ready.clear(); ready.set(id + '@' + save.diff, song); return { level: o, song };
 }
+// Level zu einem YouTube-Video: gespeichert werden nur Link und Takt, der Ton kommt beim Spielen von YouTube
+export function tubeSong(o, diff) {
+  const { speed, dens } = DIFFS[diff], { id, from, end, taps } = o.tube, f = fit(taps), beats = f ? grid(f, from, end) : [], seed = [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 9973, 7);
+  const notes = chart(beats, { start: from, level: o.scene, dens, seed }).filter(n => n.t > 2.2 && n.t + n.dur < end - from - 0.5); if (notes.length < 12) throw new Error('Dafür war der Takt zu kurz. Tipp noch etwas länger mit.');
+  const one = beats.find(b => b.k % 4 === 0) || beats[0]; for (const x of notes) { x.t /= speed; x.dur /= speed; for (const y of x.notes) y.dt /= speed; }
+  return { id: o.id, bpm: (60 / f.P) * speed, beats: 4, beat0: (one.t - from) / speed, seconds: (end - from) / speed + 2, notes, music: null, tube: { id, from, speed } };
+}
+// span: von wo bis wo das Level im Video reicht. Lange Vorspiele fallen weg
+export function span(f, taps, from, length) { const a = Math.max(from, Math.min(...taps) - 4); return { from: a, end: Math.min(f.until, a + LEN, length > 20 ? length - 2 : Infinity) }; }
+export function addTube({ name, scene, id, from, end, taps }) {
+  const o = { id: 'y' + Date.now().toString(36), name, scene, from: 0, stars: 0, fails: 0, tube: { id, from, end, taps: taps.map(t => Math.round(t * 1000) / 1000) } }, song = tubeSong(o, save.diff); save.own.push(o); persist(); return { level: o, song };
+}
 export async function ownSong(o, diff) {
+  if (o.tube) { audio.init(); return tubeSong(o, diff); }
   audio.init(); const key = o.id + '@' + diff; if (ready.has(key)) return ready.get(key);
   const r = await getSong(o.key); if (!r) throw new Error('Die Tondatei zu diesem Level fehlt auf dem Gerät. Leg es bitte neu an.');
   ready.clear(); const s = await build(o, r.bytes, diff); ready.set(key, s); return s;
 }
-export async function removeLevel(o) { ready.clear(); save.own = save.own.filter(x => x !== o); delete save.rec[o.id]; persist(); try { await delSong(o.key); } catch { /* war schon weg */ } }
+export async function removeLevel(o) { ready.clear(); save.own = save.own.filter(x => x !== o); delete save.rec[o.id]; persist(); if (o.tube) return; try { await delSong(o.key); } catch { /* war schon weg */ } }

@@ -29,7 +29,7 @@ class AudioEngine {
     this.master = c.createGain();
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -7; comp.knee.value = 6; comp.ratio.value = 8; comp.attack.value = 0.002; comp.release.value = 0.14;
     this.master.connect(comp); comp.connect(c.destination);
-    this.music = c.createGain(); this.duck = c.createGain(); this.lead = c.createGain(); this.fx = c.createGain(); this.amb = c.createGain(); this.amb.gain.value = 0;
+    this.music = c.createGain(); this.duck = c.createGain(); this.lead = c.createGain(); this.fx = c.createGain(); this.amb = c.createGain(); this.amb.gain.value = 0; this.silent = c.createGain(); this.silent.gain.value = 0; this.silent.connect(this.master);
     this.music.connect(this.duck); this.duck.connect(this.master); this.lead.connect(this.master); this.fx.connect(this.master); this.amb.connect(this.master);
     // Kleiner Echo-Raum für Melodie und Effekte
     const d = c.createDelay(1), fb = c.createGain(), wet = c.createGain(), lp = c.createBiquadFilter();
@@ -76,10 +76,11 @@ class AudioEngine {
   }
   get latency() { return Math.min(0.35, this.ctx.outputLatency || this.ctx.baseLatency || 0.01) + this.offset; }
 
-  play(buffer, from, lead = 0.08, fade = 0.25) {
+  // mute: die Begleitung läuft lautlos mit, damit nur die angetippte Melodie klingt
+  play(buffer, from, mute = false, lead = 0.08, fade = 0.25) {
     this.stop(0.02); this.ambient(false);
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + lead;
-    s.buffer = buffer; s.connect(g); g.connect(this.music);
+    s.buffer = buffer; s.connect(g); g.connect(mute ? this.silent : this.music);
     this.duck.gain.cancelScheduledValues(0); this.duck.gain.value = 1;
     if (from < 0) s.start(t - from, 0);
     else { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + fade); s.start(t, from); }

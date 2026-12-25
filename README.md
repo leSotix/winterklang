@@ -22,6 +22,8 @@ Ein Stern öffnet den nächsten Ort. Die Lichter am Weg zeigen, wie weit man sch
 ## Schwierigkeit und Rekorde
 Langsam, Normal, Schwer und Extrem schwer. Schwerer heißt schneller, mehr Blöcke, weniger Zeit und mehr Punkte (×0,5 / ×1 / ×1,5 / ×2). Sterne und Geschenke gibt es überall. Das **Rekordbuch** zeigt den besten Rekord überhaupt und jeden Rekord je Level und Schwierigkeit. Im Spiel steht ein Fähnchen dort, wo der alte Rekord liegt.
 
+Im Level klingt nur die Melodie, die man antippt. Wer die Begleitung dazu hören will, schaltet sie unter Einstellungen → **Begleitmusik im Level** ein. Eigene Level spielen immer ihren Song.
+
 ## Tiere
 In den ersten vier Orten kommt je ein Begleiter dazu: Häschen, Füchschen, eine Dose „Elch Energy“ und das Eisbärchen. Im Spiel freuen sie sich über Treffer und weinen, wenn etwas danebengeht.
 
@@ -33,15 +35,23 @@ In den ersten vier Orten kommt je ein Begleiter dazu: Häschen, Füchschen, eine
 Zwölf Easter Eggs mit Hinweisen im Rekordbuch. Wer spicken will: `js/eggs.js`.
 
 ## Eigene Level mit YouTube-Link
-Auf der Karte **Eigene** → **Neues Level anlegen**: Link einfügen, Schauplatz wählen, fertig. Name und Startstelle (etwa 1:05) sind freiwillig. Die Blöcke entstehen von allein, gespielt werden rund zwei Minuten.
+Auf der Karte **Eigene** → **Neues Level anlegen**: Link einfügen, Schauplatz wählen, **Level anlegen**. Name und Startstelle (etwa 1:05) sind freiwillig.
 
-Den Ton holt der mp3converter auf dem PC, ein Handy kann das nicht selbst. Er muss im Nachbarordner liegen und wird automatisch gestartet.
+### Am Handy, ohne PC
+Das Video öffnet sich im Spiel. Auf **Start** drücken und mindestens 16 Schläge lang im Takt auf die Trommel tippen. Je länger man mittippt, desto länger wird das Level, höchstens zwei Minuten. Beim Spielen hängt das Video unter der Lichterkette und liefert die Musik.
 
-- **Am PC**: `Winterklang starten.bat` öffnen. Das Spiel geht im Browser auf, Links funktionieren sofort.
-- **Am iPhone in der App**: Der PC läuft mit `Winterklang starten.bat`. In Safari die dort angezeigte Adresse mit `/youtube` am Ende öffnen, Song holen und in Dateien sichern. Dann in der App unter **Neues Level** die Datei wählen. Direkt per Link geht es in der App nicht, weil eine https-Seite keinen PC im WLAN ansprechen darf.
-- **Mit eigener https-Adresse für den PC** (zum Beispiel Tailscale Serve) geht es auch in der App per Link: Adresse unter „PC über eine eigene Adresse verbinden“ eintragen.
+- Es braucht Internet, weil der Song jedes Mal direkt von YouTube kommt. Gespeichert werden nur Link und Takt.
+- Startet das Video nicht von allein, einmal darauf tippen. Vor manchen Videos läuft Werbung, die Blöcke warten so lange.
+- Manche Videos dürfen nur bei YouTube selbst laufen. Dann hilft eine andere Version vom selben Lied.
+- Bei Songs, die ihr Tempo deutlich wechseln, die Startstelle hinter das langsame Vorspiel legen.
 
-Andere Geräte brauchen einmal den sechsstelligen Kopplungscode aus dem PC-Fenster. Songs und Level bleiben auf dem Gerät, auf dem sie angelegt wurden, und werden nirgends hochgeladen.
+### Mit PC, ganz automatisch und offline
+Läuft der PC mit, entstehen die Blöcke ohne Mittippen, und der Song wird auf dem Gerät gespeichert. Den Ton holt der mp3converter, er muss im Nachbarordner liegen und startet von selbst.
+
+- **Am PC**: `Winterklang starten.bat` öffnen und den Link im Browser einfügen.
+- **Für das iPhone**: In Safari die im PC-Fenster angezeigte Adresse mit `/youtube` am Ende öffnen, Song holen, in Dateien sichern und in der App **Datei vom Gerät wählen**.
+
+Andere Geräte brauchen einmal den sechsstelligen Kopplungscode aus dem PC-Fenster. Dateien und Level bleiben auf dem Gerät und werden nirgends hochgeladen.
 
 ## Persönlich machen
 In `js/config.js` stehen Name, Absender, alle Geschenktexte sowie Datum, Ort und Sitzplatz fürs Musical. Leere Felder werden nicht angezeigt.
@@ -61,6 +71,6 @@ Safari und die App haben getrennte Speicher: Spielstand und eigene Level immer i
 - Nach jedem verfehlten dritten Stern sinkt die Hürde etwas (von 78 % auf mindestens 60 %), damit das Geschenk sicher erreichbar ist.
 
 ## Für Entwickler
-Kein Build, keine Abhängigkeiten. Musik: `js/synth.js`, `js/songs.js`, `js/lieder.js`. Orte: `js/scenes.js`, `js/orte.js`. Karte: `js/karte.js`. Spiel: `js/game.js`. Tiere: `js/pals.js`, `js/tiere.js`, `js/kleidung.js`, `js/huette.js`. Song-Analyse: `js/analyze.js`. PC-Brücke: `tools/server.mjs`.
+Kein Build, keine Abhängigkeiten. Musik: `js/synth.js`, `js/songs.js`, `js/lieder.js`. Orte: `js/scenes.js`, `js/orte.js`. Karte: `js/karte.js`. Spiel: `js/game.js`. Tiere: `js/pals.js`, `js/tiere.js`, `js/kleidung.js`, `js/huette.js`. Song-Analyse: `js/analyze.js`. YouTube-Player und Mittippen: `js/tube.js`, `js/takt.js`. PC-Brücke: `tools/server.mjs`.
 
-Tests: `node tools/test-audio.mjs`, `node tools/test-analyze.mjs`, zum Ansehen `tools/szenen.html` und `tools/tiere.html`. Lokal helfen die Adresszusätze `?all` (alles offen), `?auto=1` (spielt allein) und `?tag=silvester`. Bei Änderungen die Versionsnummer in `sw.js` erhöhen.
+Tests: `node tools/test-audio.mjs`, `node tools/test-analyze.mjs`, `node tools/test-takt.mjs`, zum Ansehen `tools/szenen.html` und `tools/tiere.html`. Lokal helfen die Adresszusätze `?all` (alles offen), `?auto=1` (spielt allein) und `?tag=silvester`. Bei Änderungen die Versionsnummer in `sw.js` erhöhen.
