@@ -34,7 +34,7 @@ export function reward({ stars, full, diff }) {
   const n = 1 + stars + (full ? 1 : 0) + ({ schwer: 1, extrem: 2 }[diff] || 0) + (skilled(1) ? 2 : 0), got = {}, ups = [], met = save.met.map((m, i) => (m ? i : -1)).filter(i => i >= 0);
   for (let k = 0; k < n; k++) { const f = Math.random() < 0.25 || !met.length ? 'keks' : FAV[met[(Math.random() * met.length) | 0]]; got[f] = (got[f] || 0) + 1; }
   for (const f in got) save.korb[f] += got[f];
-  for (const i of met) { if (!hungry(i)) { const up = addXp(i, (3 + stars * 3) * Math.max(1, DIFFS[diff].mult)); if (up) ups.push([i, up]); } setSatt(i, satt(i) - 7); }
+  for (const i of met) { if (!hungry(i)) { const up = addXp(i, (3 + stars * 3) * DIFFS[diff].xp); if (up) ups.push([i, up]); } setSatt(i, satt(i) - 7); }
   persist(); return { got, ups };
 }
 

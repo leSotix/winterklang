@@ -3,7 +3,7 @@ import { LEVELS, DIFFS } from './levels.js';
 const KEY = 'winterklang1', N = LEVELS.length, fill = v => Array(N).fill(v);
 const pal = () => ({ xp: 0, satt: 65, at: 0, wear: {} });
 const blank = () => ({
-  v: 2, stars: fill(0), won: fill(false), opened: fill(false), fails: fill(0), met: fill(false).slice(0, 4), tutorial: false, last: 0,
+  v: 3, stars: fill(0), won: fill(false), opened: fill(false), fails: fill(0), met: fill(false).slice(0, 4), tutorial: false, last: 0,
   rec: {},            // Rekorde: rec[Level][Schwierigkeit] = { p Punkte, c Serie, m Verpasst, s Sterne, r Anteil, d Datum }
   pals: [pal(), pal(), pal(), pal()], korb: { karotte: 2, beeren: 2, zucker: 2, fisch: 2, keks: 3 }, seen: [], eggs: {}, tag: '',
   own: [],            // eigene Level: { id, name, scene, key, from, stars, fails }, bei YouTube-Leveln statt key: tube { id, from, end, taps }
@@ -17,6 +17,8 @@ function load(old) {
   for (const k of ['stars', 'won', 'opened', 'fails']) save[k] = b[k].map((v, i) => old[k]?.[i] ?? v);
   save.pals = b.pals.map((p, i) => ({ ...p, ...save.pals[i] })); save.korb = { ...b.korb, ...save.korb }; save.pc = { ...b.pc, ...save.pc };
   if (!DIFFS[save.diff]) save.diff = 'normal';
+  // Bis Fassung 2 gab es auf Schwer und Extrem schwer Bonuspunkte. Alte Rekorde werden auf die neue Zählung umgerechnet
+  if (old.v < 3) for (const k in save.rec) for (const d of ['schwer', 'extrem']) { const r = save.rec[k][d]; if (r) r.p = Math.round(r.p / (d === 'extrem' ? 2 : 1.5) / 10) * 10; }
   if (old.v) return;
   save.diff = old.wait || old.speed < 1 ? 'langsam' : 'normal';
   (old.best || []).forEach((p, i) => { if (p > 0) save.rec[i] = { normal: { p, c: 0, m: 0, s: old.stars?.[i] || 0, r: p / 100000, d: 0 } }; });
@@ -29,7 +31,7 @@ export function resetProgress() { const b = blank(); for (const k in b) if (!['v
 
 /* ---------- Rekorde ---------- */
 export const total = () => save.stars.reduce((a, b) => a + b, 0) + save.own.reduce((a, o) => a + Math.min(1, o.stars), 0);
-export function bestOf(key) { let b = null; for (const [d, r] of Object.entries(save.rec[key] || {})) if (DIFFS[d] && (!b || r.p > b.p)) b = { ...r, diff: d, key }; return b; }
+export function bestOf(key) { let b = null; for (const d in DIFFS) { const r = save.rec[key]?.[d]; if (r && (!b || r.p >= b.p)) b = { ...r, diff: d, key }; } return b; }
 export function bestEver() { let b = null; for (const k in save.rec) { const r = bestOf(k); if (r && (!b || r.p > b.p)) b = r; } return b; }
 // Trägt ein Ergebnis ein. Rekorde zählen je Level und Schwierigkeit. Antwort: { best: neuer Rekord, old: bisheriger }
 export function record(key, diff, r) {

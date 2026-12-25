@@ -20,7 +20,7 @@ Ein weihnachtliches Musikspiel fürs iPhone. Eisblöcke gleiten im Takt auf vier
 Ein Stern öffnet den nächsten Ort. Die Lichter am Weg zeigen, wie weit man schon ist, der Rest liegt im Nebel.
 
 ## Schwierigkeit und Rekorde
-Langsam, Normal, Schwer und Extrem schwer. Schwerer heißt schneller, mehr Blöcke, weniger Zeit und mehr Punkte (×0,5 / ×1 / ×1,5 / ×2). Sterne und Geschenke gibt es überall. Das **Rekordbuch** zeigt den besten Rekord überhaupt und jeden Rekord je Level und Schwierigkeit. Im Spiel steht ein Fähnchen dort, wo der alte Rekord liegt.
+Langsam, Normal, Schwer und Extrem schwer. Schwerer heißt schneller, mehr Blöcke und weniger Zeit. Einen Punktebonus gibt es dafür nicht: Punkte zählen nur, was man wirklich trifft, höchstens 100 000 (auf Langsam die Hälfte). Sterne und Geschenke gibt es überall. Das **Rekordbuch** zeigt den besten Rekord überhaupt und jeden Rekord je Level und Schwierigkeit. Im Spiel steht ein Fähnchen dort, wo der alte Rekord liegt.
 
 Im Level klingt nur die Melodie, die man antippt. Wer die Begleitung dazu hören will, schaltet sie unter Einstellungen → **Begleitmusik im Level** ein. In eigenen Leveln kommt der Ton aus dem Song: Ein Treffer lässt ihn klingen, ein verpasster Block macht ihn still.
 

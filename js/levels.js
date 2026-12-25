@@ -13,11 +13,11 @@ export const LEVELS = [
   { name: 'Wolkenschloss', song: 'joy', title: 'Joy to the World über den Wolken', travel: 1.75 },
   { name: 'Silvester am Haldensee', song: 'auld', title: 'Auld Lang Syne unterm Feuerwerk', travel: 1.75 },
 ];
-// speed: Liedtempo, dens: wie viele Steine dazukommen, slack: Zeit zum Treffen, mult: Punkte-Faktor
+// speed: Liedtempo, dens: wie viele Steine dazukommen, slack: Zeit zum Treffen, mult: Punkte-Faktor (schwerer gibt keinen Bonus), xp: Erfahrung für die Tiere
 export const DIFFS = {
-  langsam: { name: 'Langsam', speed: 0.7, dens: 0, slack: 1.45, mult: 0.5, text: 'Ruhiges Tempo und viel Zeit zum Treffen', col: '#8fdcc8' },
-  normal: { name: 'Normal', speed: 1, dens: 0, slack: 1, mult: 1, text: 'So ist das Lied gedacht', col: '#ffd36b' },
-  schwer: { name: 'Schwer', speed: 1.12, dens: 1, slack: 0.86, mult: 1.5, text: 'Schneller, mehr Blöcke, öfter zwei auf einmal', col: '#ff9f6b' },
-  extrem: { name: 'Extrem schwer', speed: 1.25, dens: 2, slack: 0.74, mult: 2, text: 'Schneesturm für sehr flinke Finger', col: '#ff6f91' },
+  langsam: { name: 'Langsam', speed: 0.7, dens: 0, slack: 1.45, mult: 0.5, xp: 1, text: 'Ruhiges Tempo und viel Zeit zum Treffen', col: '#8fdcc8' },
+  normal: { name: 'Normal', speed: 1, dens: 0, slack: 1, mult: 1, xp: 1, text: 'So ist das Lied gedacht', col: '#ffd36b' },
+  schwer: { name: 'Schwer', speed: 1.12, dens: 1, slack: 0.86, mult: 1, xp: 1.5, text: 'Schneller, mehr Blöcke, öfter zwei auf einmal', col: '#ff9f6b' },
+  extrem: { name: 'Extrem schwer', speed: 1.25, dens: 2, slack: 0.74, mult: 1, xp: 2, text: 'Schneesturm für sehr flinke Finger', col: '#ff6f91' },
 };
 export const DIFF_IDS = Object.keys(DIFFS);

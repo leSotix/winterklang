@@ -199,7 +199,7 @@ function reveal(isNew) {
 function diffSheet() {
   const key = game ? (own ? own.id : level) : level;
   $('diffs').replaceChildren(...DIFF_IDS.map((id, n) => { const d = DIFFS[id], b = el('button'), t = el('div'), r = save.rec[key]?.[id]; b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(save.diff === id));
-    b.append(pic(44, 44, c => { stamp(c, d.col, 22, 22, 26, 0.5); c.globalAlpha = 1; const k = n + 1, R = [0, 0, 9, 11, 11][k], s = [0, 34, 24, 21, 19][k]; for (let i = 0; i < k; i++) { const a = -Math.PI / 2 + (i * TAU) / k; c.drawImage(flake(d.col, 1), 22 + Math.cos(a) * R - s / 2, 22 + Math.sin(a) * R - s / 2, s, s); } })); const h = el('b', '', d.name); h.style.color = d.col; t.append(h, el('span', '', d.text)); b.append(t, el('small', '', `Punkte ×${String(d.mult).replace('.', ',')}${r ? '\n' + nr(r.p) : ''}`)); b.onclick = () => { audio.click(); save.diff = id; persist(); diffSheet(); }; return b; }));
+    b.append(pic(44, 44, c => { stamp(c, d.col, 22, 22, 26, 0.5); c.globalAlpha = 1; const k = n + 1, R = [0, 0, 9, 11, 11][k], s = [0, 34, 24, 21, 19][k]; for (let i = 0; i < k; i++) { const a = -Math.PI / 2 + (i * TAU) / k; c.drawImage(flake(d.col, 1), 22 + Math.cos(a) * R - s / 2, 22 + Math.sin(a) * R - s / 2, s, s); } })); const h = el('b', '', d.name); h.style.color = d.col; t.append(h, el('span', '', d.text)); b.append(t, el('small', '', [d.mult < 1 ? 'Halbe Punkte' : '', r ? nr(r.p) : ''].filter(Boolean).join('\n'))); b.onclick = () => { audio.click(); save.diff = id; persist(); diffSheet(); }; return b; }));
   $('diffDone').textContent = game ? 'Level neu starten' : 'Fertig'; go('diff');
 }
 
