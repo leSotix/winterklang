@@ -1,5 +1,5 @@
 // Offline-Modus: zeigt sofort die gespeicherte Fassung und holt im Hintergrund die neue
-const NAME = 'winterklang-v6';
+const NAME = 'winterklang-v7';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['main', 'ui', 'config', 'levels', 'audio', 'store', 'scenes', 'orte', 'gfx', 'game', 'fx', 'gifts', 'karte', 'huette', 'tiere', 'kleidung', 'buch', 'eggs', 'eigene', 'youtube', 'tube', 'takt', 'custom', 'pals', 'worker', 'songs', 'lieder', 'noten', 'synth', 'analyze', 'stretch'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

@@ -7,7 +7,7 @@
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--deep); color: var(--ice); font-family: var(--ui); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
 body { position: fixed; inset: 0; display: flex; justify-content: center; }
-#app { position: relative; width: 100%; height: 100%; max-width: 62vh; overflow: hidden; background: linear-gradient(#0c1a4a, #2b4389 45%, #123a70); }
+#app { position: relative; isolation: isolate; width: 100%; height: 100%; max-width: 62vh; overflow: hidden; background: linear-gradient(#0c1a4a, #2b4389 45%, #123a70); }
 @media (max-width: 600px) { #app { max-width: none; } }
 #stage { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 h1, h2 { font-family: var(--display); font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
@@ -29,10 +29,10 @@ p { line-height: 1.42; }
 .btn:focus-visible, .round:focus-visible, .diffs button:focus-visible, .giftline:focus-visible, .knoten:focus-visible, .klein:focus-visible, .reiter button:focus-visible, #wer button:focus-visible, #futter button:focus-visible, .stuecke button:focus-visible, #nOrt button:focus-visible, .wordmark:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 .round { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; border: 0; color: #fff; background: rgba(10, 20, 62, .6); cursor: pointer; touch-action: manipulation; }
 
-/* YouTube-Video: große Leinwand über der Trommel, im Level hängt sie unter der Lichterkette */
+/* YouTube-Video: große Leinwand über der Trommel, im Level liegt sie hinter der Landschaft und kommt nur nach vorn, wenn das Video einen Tipp braucht */
 #tube { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); width: min(100% - 32px, 356px); aspect-ratio: 356 / 200; min-height: 200px; visibility: hidden; pointer-events: none; }
 #tubeBox { width: 100%; height: 100%; border-radius: 14px; overflow: hidden; background: #050a24; box-shadow: 0 0 0 3px #ffd98a, 0 0 34px rgba(255, 200, 110, .45); } #tubeBox iframe { display: block; width: 100%; height: 100%; border: 0; }
-#app[data-screen="takt"] #tube.da { visibility: visible; top: calc(var(--st) + 62px); } #app[data-screen="game"] #tube.da { visibility: visible; top: calc(max(var(--st), 8px) + 58px); }
+#app[data-screen="takt"] #tube.da { visibility: visible; top: calc(var(--st) + 62px); } #app[data-screen="game"] #tube.da { visibility: visible; top: calc(max(var(--st), 8px) + 58px); } #app[data-screen="game"] #tube.da:not(.frei) { z-index: -1; }
 #tube.frei { pointer-events: auto; } #tubeHint { position: absolute; top: calc(100% + 12px); left: 0; right: 0; padding: 11px 14px; border-radius: 14px; background: #fffaf0; color: #2a1c4d; font-weight: 600; font-size: 15.5px; line-height: 1.35; text-align: center; box-shadow: 0 8px 24px rgba(4, 10, 40, .45); }
 #takt { z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(var(--st) + 14px) 16px calc(var(--sb) + 14px); background: linear-gradient(#10205c, #1c3a86 55%, #10245f); text-align: center; } #takt h2 { color: #fffaf0; font-size: 27px; line-height: 36px; }
 .leinwand { flex: none; width: min(100%, 356px); aspect-ratio: 356 / 200; min-height: 200px; } #tkText { min-height: 2.84em; font-size: 16px; max-width: 340px; } #tkLichter { display: flex; gap: 6px; justify-content: center; } #tkLichter i { width: 13px; height: 17px; border-radius: 50%; background: #3c4a74; transition: background .15s; } #tkLichter i.an { background: #ffd36b; box-shadow: 0 0 12px #ffc94d; }

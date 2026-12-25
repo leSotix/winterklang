@@ -62,7 +62,7 @@ function layout() {
   stage.width = W * dpr; stage.height = H * dpr;
   const p = document.createElement('div'); p.style.cssText = 'position:absolute;height:env(safe-area-inset-top,0px)'; app.append(p); safeTop = Math.max(8, p.offsetHeight); p.style.height = 'env(safe-area-inset-bottom,0px)'; safeBot = p.offsetHeight; p.remove(); pack.show(save.met, W, true);
   sceneIx = -1; info(); sizes(true); if (screen === 'menu') center(level, 'instant');
-  if (game) { useScene(own ? own.scene : level); game.safeTop = safeTop; if (game.deck === tube) game.veil = veil(); game.resize(scene); }
+  if (game) { useScene(own ? own.scene : level); game.safeTop = safeTop; game.resize(scene); }
   if (show) show.resize(W, H);
 }
 // Höhe der Tafel unten bestimmt, wo die Schneekante liegt und wie lang die Karte ist
@@ -72,7 +72,6 @@ function sizes(force) {
   $('weg').style.height = karte.layout(W, H, dpr, foot) + 'px'; $('side').style.bottom = H - ridge + (save.met.some(Boolean) ? 70 : 18) * unit() + 'px'; $('pals').style.bottom = H - ridge - 8 + 'px'; $('bubble').style.bottom = H - ridge + 78 * unit() + 'px';
   LEVELS.forEach((_, i) => { const [x, y] = karte.at(i), u = unit(); nodes[i].style.transform = `translate(${x * u - 42}px, ${y * u - 42}px)`; });
 }
-const veil = () => { const r = $('tube').getBoundingClientRect(); return r.bottom - app.getBoundingClientRect().top; };
 function useScene(i) { if (sceneIx !== i) { scene = new Scene(i, W, H, dpr); sceneIx = i; } return scene; }
 
 /* ---------- Karte ---------- */
@@ -148,9 +147,9 @@ async function startLevel(o = null) {
     const song = o ? await ownSong(o, save.diff) : await audio.song(LEVELS[level].song, D.speed, D.dens), place = o ? o.scene : level, yt = song.tube;
     if (yt) { await tube.open(yt.id); tube.from = yt.from; tube.speed = yt.speed; } else tube.hide();
     own = o; cheer = null; onward = false; if (!eco && lag > 0.024) { eco = true; layout(); } lag = 0.016; audio.ambient(false); audio.offset = save.offset / 1000; useScene(place);
-    game = new Game({ scene, song, deck: yt ? tube : null, travel: (LEVELS[place].travel / D.speed) * (yt ? 1.15 : 1), slack: D.slack, mult: D.mult, storm: save.diff === 'extrem', rescue: skilled(0), solo: !o && !save.band, best0: rec ? rec.r : 0, met: save.met, ease: o ? o.fails : save.fails[level], auto: +dbg.get('auto') || 0, safeTop, onEnd: finish, pals: (c, g) => palsInGame(c, g, save.met) });
+    game = new Game({ scene, song, deck: yt ? tube : null, travel: LEVELS[place].travel / D.speed, slack: D.slack, mult: D.mult, storm: save.diff === 'extrem', rescue: skilled(0), solo: !o && !save.band, best0: rec ? rec.r : 0, met: save.met, ease: o ? o.fails : save.fails[level], auto: +dbg.get('auto') || 0, safeTop, onEnd: finish, pals: (c, g) => palsInGame(c, g, save.met) });
     if (dbg.has('at')) { const at = +dbg.get('at'); game.notes = game.notes.filter(n => n.t > at); game.pos = at - 1; game.max = game.notes.reduce((s, n) => s + game.worth(n) + (n.dur ? 1 : 0), 0); }
-    go('game'); if (yt) game.veil = veil(); game.start(); wake(true);
+    go('game'); game.start(); wake(true);
   } catch (e) { console.error(e); toast(o ? e.message : 'Die Musik konnte nicht geladen werden. Tipp noch einmal auf Spielen.'); if (screen === 'game' || game) menu(); else tube.hide(); }
   finally { clearTimeout(slow); busy(null); starting = false; }
 }

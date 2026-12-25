@@ -22,7 +22,7 @@ Ein Stern öffnet den nächsten Ort. Die Lichter am Weg zeigen, wie weit man sch
 ## Schwierigkeit und Rekorde
 Langsam, Normal, Schwer und Extrem schwer. Schwerer heißt schneller, mehr Blöcke, weniger Zeit und mehr Punkte (×0,5 / ×1 / ×1,5 / ×2). Sterne und Geschenke gibt es überall. Das **Rekordbuch** zeigt den besten Rekord überhaupt und jeden Rekord je Level und Schwierigkeit. Im Spiel steht ein Fähnchen dort, wo der alte Rekord liegt.
 
-Im Level klingt nur die Melodie, die man antippt. Wer die Begleitung dazu hören will, schaltet sie unter Einstellungen → **Begleitmusik im Level** ein. Eigene Level spielen immer ihren Song.
+Im Level klingt nur die Melodie, die man antippt. Wer die Begleitung dazu hören will, schaltet sie unter Einstellungen → **Begleitmusik im Level** ein. In eigenen Leveln kommt der Ton aus dem Song: Ein Treffer lässt ihn klingen, ein verpasster Block macht ihn still.
 
 ## Tiere
 In den ersten vier Orten kommt je ein Begleiter dazu: Häschen, Füchschen, eine Dose „Elch Energy“ und das Eisbärchen. Im Spiel freuen sie sich über Treffer und weinen, wenn etwas danebengeht.
@@ -38,7 +38,7 @@ Zwölf Easter Eggs mit Hinweisen im Rekordbuch. Wer spicken will: `js/eggs.js`.
 Auf der Karte **Eigene** → **Neues Level anlegen**: Link einfügen, Schauplatz wählen, **Level anlegen**. Name und Startstelle (etwa 1:05) sind freiwillig.
 
 ### Am Handy, ohne PC
-Das Video öffnet sich im Spiel. Auf **Start** drücken und mindestens 16 Schläge lang im Takt auf die Trommel tippen. Je länger man mittippt, desto länger wird das Level, höchstens zwei Minuten. Beim Spielen hängt das Video unter der Lichterkette und liefert die Musik.
+Das Video öffnet sich im Spiel. Auf **Start** drücken und mindestens 16 Schläge lang im Takt auf die Trommel tippen. Je länger man mittippt, desto länger wird das Level, höchstens zwei Minuten. Beim Spielen läuft das Video unsichtbar hinter der Landschaft und liefert die Musik. Sie klingt nur, solange man trifft.
 
 - Es braucht Internet, weil der Song jedes Mal direkt von YouTube kommt. Gespeichert werden nur Link und Takt.
 - Startet das Video nicht von allein, einmal darauf tippen. Vor manchen Videos läuft Werbung, die Blöcke warten so lange.

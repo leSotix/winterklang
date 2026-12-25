@@ -94,7 +94,7 @@ class AudioEngine {
     try { s.stop(t + fade + 0.02); } catch { /* schon gestoppt */ }
     this.src = null;
   }
-  dip() { const g = this.duck.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0.35, t); g.linearRampToValueAtTime(1, t + 0.5); }
+  gate(on) { const g = this.duck.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(on ? 1 : 0, t, on ? 0.006 : 0.03); }
 
   async ambient(on) {
     if (!this.ctx) return;
