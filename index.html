@@ -49,20 +49,39 @@
   </section>
 
   <section class="screen" id="menu">
+    <div id="karte" tabindex="-1"><div id="weg"></div></div>
     <header class="bar">
-      <span class="wordmark">Winterklang</span>
+      <button class="wordmark" id="marke">Winterklang</button>
+      <span class="sum" id="sum"></span>
       <button class="round" id="openSettings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
     </header>
-    <div id="tree" tabindex="-1"></div>
+    <nav id="side">
+      <button class="round big" id="openTiere"><svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor"><ellipse cx="5.6" cy="11" rx="2" ry="2.7" transform="rotate(-20 5.6 11)"/><ellipse cx="9.6" cy="6.6" rx="2" ry="2.8"/><ellipse cx="14.4" cy="6.6" rx="2" ry="2.8"/><ellipse cx="18.4" cy="11" rx="2" ry="2.7" transform="rotate(20 18.4 11)"/><path d="M12 11.2c-3 0-5.6 3.1-5.6 5.6 0 1.8 1.3 2.6 2.8 2.5 1.100-.1 1.800-.5 2.800-.5s1.700.4 2.800.5c1.500.1 2.800-.7 2.800-2.500 0-2.500-2.600-5.600-5.600-5.600Z"/></svg><span>Tiere</span></button>
+      <button class="round big" id="openBuch"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0ZM7.500 5.500H4c0 3.200 1.300 5 3.900 5.200M16.500 5.500H20c0 3.200-1.300 5-3.900 5.200M12 14v3.500M8.500 20h7M9.800 17.500h4.400"/></svg><span>Rekorde</span></button>
+      <button class="round big" id="openEigene"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17.500V6l7-1.600v3.400L8 9.400"/><circle cx="5.700" cy="17.500" r="2.300" fill="currentColor"/><path d="M17.500 13v7M14 16.500h7"/></svg><span>Eigene</span></button>
+    </nav>
+    <button id="pals" aria-label="Deine Begleiter" hidden></button>
     <div class="info">
       <h2 id="lvName"></h2>
       <p id="lvSong"></p>
-      <div class="stars" id="lvStars"></div>
-      <div class="playrow"><button class="btn gold" id="play">Spielen</button><button class="btn tempo" id="openDiff"><b id="diffA"></b><small id="diffB"></small></button></div>
+      <div class="lvline"><div class="stars" id="lvStars"></div><p id="lvRec"></p></div>
+      <div class="playrow"><button class="btn gold" id="play">Spielen</button><button class="btn tempo" id="openDiff"><span id="diffA"></span></button></div>
       <button class="giftline" id="giftline"><span id="giftpic"></span><span id="gifttext"></span></button>
     </div>
-    <button id="pals" aria-label="Deine Begleiter" hidden></button>
     <p id="bubble" role="status"></p>
+  </section>
+
+  <section class="screen" id="tiere">
+    <header class="bar"><button class="round" id="closeTiere" aria-label="Zurück zur Karte"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M14.500 5 8 12l6.500 7" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="tName"></h2><span class="tlvl" id="tLvl"></span></header>
+    <button id="streicheln" aria-label="Streicheln"></button>
+    <div class="wohn" id="wohn">
+      <div class="wer" id="wer" role="tablist" aria-label="Begleiter"></div>
+      <div class="werte"><label>Erfahrung<span class="balken"><i id="tXp"></i></span></label><label>Satt<span class="balken satt"><i id="tSatt"></i></span></label></div>
+      <p class="kann" id="tKann"></p>
+      <div class="reiter" role="tablist"><button id="tabFutter" role="tab">Füttern</button><button id="tabKleid" role="tab">Anziehen</button></div>
+      <div id="futter"></div>
+      <div id="schrank" class="panelscroll"></div>
+    </div>
   </section>
 
   <section class="screen" id="hud"><button class="round" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button></section>
@@ -85,27 +104,64 @@
       <button class="btn gold" id="resume">Weiterspielen</button>
       <button class="btn" id="restart">Von vorn</button>
       <button class="btn" id="pauseDiff">Schwierigkeit ändern</button>
-      <button class="btn" id="quit">Zur Auswahl</button>
+      <button class="btn" id="quit">Zur Karte</button>
     </div>
   </section>
 
   <section class="screen sheet" id="diff">
     <div class="panel">
       <h2>Schwierigkeit</h2>
-      <h3 id="tempoLabel">Tempo</h3>
-      <div class="seg" id="tempo" role="radiogroup" aria-labelledby="tempoLabel"></div>
-      <label class="switch"><span><b>Auf mich warten</b>Das Lied hält an, bis du den richtigen Block antippst.</span><input type="checkbox" id="waitOn"></label>
-      <p class="note" id="diffNote">Sterne und Geschenke bekommst du in jeder Einstellung.</p>
+      <div class="diffs" id="diffs" role="radiogroup" aria-label="Schwierigkeit"></div>
+      <p class="note">Sterne, Futter und Geschenke gibt es überall. Je schwerer, desto mehr Punkte.</p>
       <button class="btn gold" id="diffDone">Fertig</button>
     </div>
+  </section>
+
+  <section class="screen sheet" id="buch">
+    <div class="panel">
+      <h2>Rekordbuch</h2>
+      <div class="reiter" role="tablist"><button id="tabRek" role="tab">Rekorde</button><button id="tabEgg" role="tab">Geheimnisse</button></div>
+      <div id="buchInhalt"></div>
+      <button class="btn gold" id="closeBuch">Fertig</button>
+    </div>
+  </section>
+
+  <section class="screen sheet" id="eigene">
+    <div class="panel">
+      <h2>Eigene Level</h2>
+      <div id="ownList"></div>
+      <button class="btn gold" id="ownNew">Neues Level anlegen</button>
+      <button class="btn" id="closeEigene">Zur Karte</button>
+    </div>
+  </section>
+
+  <section class="screen sheet" id="neu">
+    <form class="panel" id="neuForm" novalidate>
+      <h2>Neues Level</h2>
+      <label class="feld" for="nUrl">Link von YouTube</label>
+      <div class="zeile"><input id="nUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…"><button type="button" class="klein" id="nPaste">Einfügen</button></div>
+      <button type="button" class="klein breit" id="nFile">Oder Datei vom Gerät wählen</button>
+      <input type="file" id="songFile" accept="audio/*,.mp3,.m4a,.wav,.aac" hidden>
+      <div class="zwei"><div><label class="feld" for="nName">Name</label><input id="nName" maxlength="40" autocomplete="off" placeholder="Wie das Lied"></div><div><label class="feld" for="nFrom">Ab Stelle</label><input id="nFrom" inputmode="numeric" autocomplete="off" placeholder="0:00"></div></div>
+      <span class="feld">Schauplatz</span>
+      <div id="nOrt" role="radiogroup" aria-label="Schauplatz"></div>
+      <div id="nCode" hidden><label class="feld" for="nCodeIn">Kopplungscode</label><input id="nCodeIn" inputmode="numeric" maxlength="6" autocomplete="off"><p class="note unten">Steht am PC im Fenster von Winterklang.</p></div>
+      <div id="nHilfe" class="hilfe" hidden></div>
+      <div id="nStand" class="stand" hidden><span class="balken"><i id="nBar"></i></span><p id="nText" role="status"></p></div>
+      <button class="btn gold" id="nGo">Level anlegen</button>
+      <button type="button" class="btn" id="nWeg">Abbrechen</button>
+    </form>
   </section>
 
   <section class="screen" id="result">
     <div class="rstars" id="rstars"></div>
     <h2 id="rtitle"></h2>
     <p id="rtext"></p>
+    <p id="rrec"></p>
     <dl class="rstats"><div><dt>Punkte</dt><dd id="rpoints"></dd></div><div><dt>Längste Serie</dt><dd id="rcombo"></dd></div><div><dt>Verpasst</dt><dd id="rmiss"></dd></div></dl>
-    <div class="ractions" id="ractions"><button class="btn gold" id="ragain">Nochmal</button><button class="btn" id="rmenu">Zur Auswahl</button></div>
+    <div class="beute" id="rloot"></div>
+    <div id="rpals"></div>
+    <div class="ractions" id="ractions"><button class="btn gold" id="ragain">Nochmal</button><button class="btn" id="rmenu">Zur Karte</button></div>
   </section>
 
   <section class="screen" id="gift"><p id="gifthint" aria-live="polite"></p><button id="giftbtn" aria-label="Auf das Geschenk drücken"></button></section>
@@ -122,10 +178,6 @@
       <label class="slider">Melodie und Effekte<input type="range" id="sFx" min="0" max="1" step="0.05"></label>
       <label class="slider">Verzögerung ausgleichen <output id="sOffOut"></output><input type="range" id="sOff" min="-100" max="300" step="10"></label>
       <p class="note">Mit Bluetooth-Kopfhörern kommt der Ton später an. Schieb nach rechts, bis Bild und Musik zusammenpassen.</p>
-      <h3>Eigene Songs</h3>
-      <p class="note">Wähl für ein Level eine Audiodatei von deinem iPhone. Die Noten dazu entstehen automatisch, die Datei bleibt auf dem Gerät.</p>
-      <div id="songs"></div>
-      <input type="file" id="songFile" accept="audio/*,.mp3,.m4a,.wav,.aac" hidden>
       <h3>Spielstand</h3>
       <button class="btn" id="reset">Alle Geschenke wieder einpacken</button>
       <button class="btn gold" id="closeSettings">Fertig</button>

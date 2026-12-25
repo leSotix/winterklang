@@ -1,0 +1,23 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Song holen</title>
+<!-- Für die App am iPhone: Song am PC umwandeln und als MP3 aufs Handy laden (Adresse: http://PC:8123/youtube) -->
+<style>
+body { margin: 0; min-height: 100vh; font: 17px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: #dcefff; background: linear-gradient(#0c1a4a, #2b4389 60%, #4a78b0) fixed; display: grid; place-items: center; }
+main { width: min(100% - 36px, 380px); padding: 34px 0; display: grid; gap: 14px; } h1 { font: italic 600 36px/1.1 Baskerville, Georgia, serif; margin: 0; color: #fffaf0; } p { margin: 0; } label { font-weight: 700; display: grid; gap: 6px; }
+input { font: 17px system-ui; padding: 14px; border-radius: 14px; border: 2px solid #8fb4ee; background: #fffdf8; color: #1c1c48; width: 100%; box-sizing: border-box; } button, a.b { font-family: inherit; font-size: 19px; font-weight: 700; line-height: 1.2; display: block; text-align: center; text-decoration: none; border: 0; border-radius: 18px; padding: 18px; color: #3a2005; background: linear-gradient(#ffe08a, #ffc03c); } button:disabled { opacity: .5; } [hidden] { display: none !important; } ol { margin: 0; padding-left: 22px; }
+progress { width: 100%; height: 14px; accent-color: #ffc94d; }
+</style>
+<main><h1>Song fürs iPhone holen</h1>
+<form id="f"><div style="display:grid;gap:14px"><label>Link von YouTube<input id="url" type="url" inputmode="url" placeholder="https://youtu.be/…" required></label><label>Ab welcher Stelle?<input id="from" inputmode="numeric" placeholder="0:00"></label><label id="cl" hidden>Kopplungscode vom PC<input id="code" inputmode="numeric" maxlength="6"></label><button id="go">MP3 holen</button></div></form>
+<progress id="bar" max="1" value="0" hidden></progress><p id="msg" role="status"></p><a class="b" id="save" hidden>In Dateien sichern</a>
+<ol id="next" hidden><li>Sichern antippen und den Download bestätigen</li><li>Winterklang öffnen, <b>Eigene Level</b>, <b>Neues Level</b></li><li><b>Datei wählen</b> und den Song unter Downloads aussuchen</li></ol></main>
+<script type="module">
+import { cleanUrl, seconds, fetchSong } from '../js/youtube.js';
+const $ = i => document.getElementById(i), KEY = 'winterklang-code'; $('code').value = localStorage.getItem(KEY) || '';
+const pc = () => ({ url: location.origin, code: $('code').value.trim() }), check = async () => { const r = await fetch('/api/hier', { headers: { 'x-code': pc().code } }); $('cl').hidden = r.ok; return r.ok; }; check();
+$('f').onsubmit = async e => {
+  e.preventDefault(); const url = cleanUrl($('url').value), from = seconds($('from').value); if (!url) return ($('msg').textContent = 'Das ist kein Link zu einem einzelnen Video.'); if (Number.isNaN(from)) return ($('msg').textContent = 'Schreib die Stelle so: 1:05');
+  if (!(await check())) return ($('msg').textContent = 'Der Kopplungscode steht am PC im Fenster von Winterklang.'); localStorage.setItem(KEY, pc().code); $('go').disabled = true; $('bar').hidden = false; $('save').hidden = $('next').hidden = true;
+  try { const r = await fetchSong(pc(), { url, from }, s => { $('msg').textContent = s.text; $('bar').value = s.part; }); $('bar').value = 1; $('msg').textContent = `„${r.title}“ ist fertig.`; $('save').href = URL.createObjectURL(new Blob([r.bytes], { type: 'audio/mpeg' })); $('save').download = r.title.replace(/[\\/:*?"<>|]/g, '') + '.mp3'; $('save').hidden = $('next').hidden = false; }
+  catch (x) { $('msg').textContent = x.message; $('bar').hidden = true; } $('go').disabled = false;
+};
+</script></html>

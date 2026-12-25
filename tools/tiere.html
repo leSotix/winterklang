@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#4a62a8">
+<!-- Alle Kleidungsstücke auf allen Begleitern -->
+<canvas id="c" width="2800" height="1240" style="width:1400px;height:620px"></canvas>
+<script type="module">
+import { drawPal } from '../js/pals.js'; import { ITEMS, itemIcon } from '../js/kleidung.js'; import { drawFood, FOODS } from '../js/tiere.js';
+const c = document.getElementById('c').getContext('2d'); c.scale(2, 2); const t = 1;
+[{}, { sad: true }, { happy: true }, { chew: true }].forEach((o, k) => { for (let i = 0; i < 4; i++) drawPal(c, i, 45 + k * 340 + i * 78, 100, 80, { t, wear: {}, ...o }); });
+ITEMS.forEach((it, n) => { const x = 30 + (n % 7) * 200, y = 215 + Math.floor(n / 7) * 105; for (let i = 0; i < 4; i++) drawPal(c, i, x + i * 44, y, 50, { t, wear: { [it.slot]: it.id } }); });
+ITEMS.forEach((it, n) => { c.save(); c.translate(5 + n * 45, 565); itemIcon(c, it.id, 42); c.restore(); }); Object.keys(FOODS).forEach((f, i) => drawFood(c, f, 1290 + (i % 3) * 40, 575 + (i / 3 | 0) * 34, 32));
+document.title = 'fertig';
+</script>

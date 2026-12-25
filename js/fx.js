@@ -1,5 +1,5 @@
 // Partikel: Funken, Eissplitter, Ringe, Flocken, Konfetti
-import { stamp, flake, starPath, TAU, clamp } from './gfx.js';
+import { stamp, flake, starPath, heartPath, TAU, clamp } from './gfx.js';
 const MAX = 420;
 export class FX {
   constructor() { this.p = []; }
@@ -46,6 +46,7 @@ export class FX {
       if (q.k === 'shard') { c.globalAlpha = a * 0.9; c.fillStyle = q.c; const s = q.r, x = Math.cos(q.rot) * s, y = Math.sin(q.rot) * s; c.beginPath(); c.moveTo(q.x + x, q.y + y); c.lineTo(q.x - y * 0.6, q.y + x * 0.6); c.lineTo(q.x - x * 0.7, q.y - y * 0.7); c.fill(); }
       else if (q.k === 'paper') { c.globalAlpha = a; c.fillStyle = q.c; c.save(); c.translate(q.x, q.y); c.rotate(q.rot); c.scale(1, Math.cos(q.rot * 2.3)); c.fillRect(-q.r, -q.r * 0.55, q.r * 2, q.r * 1.1); c.restore(); }
       else if (q.k === 'flake') { c.globalAlpha = a; c.save(); c.translate(q.x, q.y); c.rotate(q.rot); c.drawImage(flake('#ffffff', 1), -q.r * 1.3, -q.r * 1.3, q.r * 2.6, q.r * 2.6); c.restore(); }
+      else if (q.k === 'heart') { c.globalAlpha = a; c.fillStyle = q.c; heartPath(c, q.x, q.y, q.r); c.fill(); }
       else if (q.k === 'star') { c.globalAlpha = a; c.fillStyle = q.c; starPath(c, q.x, q.y, q.r * 1.1, 0.46, q.rot); c.fill(); }
     }
     c.globalAlpha = 1;

@@ -34,5 +34,14 @@ export const CONFIG = {
       line: '',
       text: 'Du hast jedes Licht angezündet, vom See bis zur kleinen Kapelle.\n\nDanke, dass du auch sonst alles heller machst.',
     },
+    // Level 5 bis 12: Kleidung für die Begleiter. Titel und Texte darfst du ändern
+    { kind: 'outfit', item: 'kranz', title: 'Ein Waldkranz', text: 'Aus Tannengrün, Beeren und einem bisschen Zauberstaub.' },
+    { kind: 'outfit', item: 'ski', title: 'Die Skibrille', text: 'Für die schnellste Abfahrt von der Gipfelhütte.' },
+    { kind: 'outfit', item: 'lok', title: 'Die Lokführermütze', text: 'Bitte einsteigen! Nächster Halt: Lebkuchendorf.' },
+    { kind: 'outfit', item: 'sahne', title: 'Ein Sahnehäubchen', text: 'Mit Kirsche obendrauf. Bitte nicht anknabbern.' },
+    { kind: 'outfit', item: 'matrose', title: 'Die Kapitänsmütze', text: 'Der kleine Wal hat sie im Fjord gefunden und poliert.' },
+    { kind: 'outfit', item: 'schuerze', title: 'Die Wichtelschürze', text: 'Wer sie trägt, darf offiziell Geschenke einpacken.' },
+    { kind: 'outfit', item: 'fluegel', title: 'Engelsflügel', text: 'Direkt aus dem Wolkenschloss, federleicht.' },
+    { kind: 'outfit', item: 'party', title: 'Der Silvesterhut', text: 'Einmal um die ganze Winterwelt und wieder zurück an den Haldensee. Auf ein neues Jahr mit dir!' },
   ],
 };

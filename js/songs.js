@@ -1,130 +1,8 @@
-// Arrangements und Noten-Charts. Alle vier Stücke sind gemeinfreie Weihnachtslieder,
+// Arrangements und Noten-Charts. Alle Stücke sind gemeinfrei,
 // die Begleitungen sind eigens für dieses Spiel geschrieben.
-import { SR, Mix, rng, musicbox, glock, epiano, pluck, piano, churchBell, timpani, sustain, drums } from './synth.js';
-
-const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-const midi = s => {
-  const m = /^([A-G])([#b]*)(-?\d)$/.exec(s);
-  let v = PC[m[1]] + 12 * (+m[3] + 1);
-  for (const c of m[2]) v += c === '#' ? 1 : -1;
-  return v;
-};
-// "D4:1 B4:0.5 r:1" -> [{b, d, m}]
-export function parse(str, at = 0) {
-  const out = [];
-  for (const tok of str.trim().split(/\s+/)) {
-    if (tok === '|') continue;
-    const [p, d] = tok.split(':');
-    const dur = +d;
-    if (p !== 'r') out.push({ b: at, d: dur, m: midi(p) });
-    at += dur;
-  }
-  out.len = at;
-  return out;
-}
-const QUAL = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], sus4: [0, 5, 7], 6: [0, 4, 7, 9], dim: [0, 3, 6] };
-function chord(name) {
-  const [body, slash] = name.split('/');
-  const m = /^([A-G][#b]?)(.*)$/.exec(body);
-  const root = midi(m[1] + '0') % 12;
-  return { pcs: QUAL[m[2]].map(i => (root + i) % 12), root: slash ? midi(slash + '0') % 12 : root, chordRoot: root };
-}
-// "G G Am:2 D7:2" mit Standarddauer pro Akkord
-function chords(str, def, at = 0, tr = 0) {
-  const out = [];
-  for (const tok of str.trim().split(/\s+/)) {
-    if (tok === '|') continue;
-    const [n, d] = tok.split(':');
-    const c = chord(n);
-    const len = d ? +d : def;
-    out.push({ b: at, d: len, pcs: c.pcs.map(p => (p + tr + 12) % 12), root: (c.root + tr + 12) % 12, fifth: (c.chordRoot + 7 + tr) % 12 });
-    at += len;
-  }
-  out.len = at;
-  return out;
-}
-const near = (pc, center) => { let m = center - 6 + ((((pc - center + 6) % 12) + 12) % 12); return m; };
-const voicing = (c, center) => c.pcs.map(p => near(p, center)).sort((a, b) => a - b);
-const shift = (notes, beats, tr = 0) => notes.map(n => ({ ...n, b: n.b + beats, m: n.m + tr }));
-
-/* ---------- Chart-Baukasten ---------- */
-export class Chart {
-  constructor(bpm) { this.bpm = bpm; this.tiles = []; this.spb = 60 / bpm; }
-  // merge: Noten, die dichter als so viele Schläge folgen, hängen am vorigen Stein
-  melody(notes, { merge = 0.6, hold = 2, maxHold = 3, holdCut = 0.5, double = null, vel = 1, third = null } = {}) {
-    let last = null;
-    for (const n of notes) {
-      if (last && n.b - last.b < merge - 1e-6) { last.notes.push({ dt: (n.b - last.b) * this.spb, m: n.m, v: vel * 0.9 }); last.nd = n.b + n.d - last.b; continue; }
-      last = { b: n.b, nd: n.d, m: n.m, notes: [{ dt: 0, m: n.m, v: vel }], hold: 0 };
-      if (n.d >= hold) last.hold = Math.min(maxHold, n.d - holdCut);
-      if (third && third(n)) last.notes.push({ dt: 0, m: n.m - third(n), v: 0.6 });
-      if (double && double(n)) last.double = true;
-      this.tiles.push(last);
-    }
-    return this;
-  }
-  // Begleitnoten, die neben gehaltenen Tönen getippt werden
-  counter(notes, vel = 0.65) {
-    for (const n of notes) this.tiles.push({ b: n.b, nd: n.d, m: n.m, notes: [{ dt: 0, m: n.m, v: vel }], hold: 0, counter: true });
-    return this;
-  }
-  build(seed = 5, goldEvery = 0) {
-    const r = rng(seed), spb = this.spb;
-    const tiles = this.tiles.sort((a, b) => a.b - b.b || (b.hold - a.hold));
-    const free = [0, 0, 0, 0]; // Zeitpunkt, ab dem die Bahn wieder frei ist
-    const out = [];
-    let prev = 1, dir = 1, pm = null, pt = -9;
-    let i = 0;
-    for (const x of tiles) {
-      const t = x.b * spb, dur = x.hold * spb;
-      const gap = t - pt;
-      let want;
-      if (pm === null || gap > 1.6) want = 1 + Math.floor(r() * 2);
-      else {
-        const dp = x.m - pm;
-        if (dp !== 0) dir = Math.sign(dp);
-        const step = Math.abs(dp) > 4 ? 2 : 1;
-        want = prev + dir * step;
-        if (want > 3 || want < 0) { want = prev - dir * step; dir = -dir; }
-      }
-      want = Math.max(0, Math.min(3, want));
-      const ok = l => free[l] <= t + 1e-4 && !(l === prev && gap < 0.42);
-      if (!ok(want)) {
-        const c = [0, 1, 2, 3].filter(ok).sort((a, b) => Math.abs(a - want) - Math.abs(b - want));
-        if (!c.length) { // keine Bahn frei: Ton an den letzten Stein hängen
-          const l = out[out.length - 1];
-          if (l) for (const n of x.notes) l.notes.push({ ...n, dt: n.dt + t - l.t });
-          continue;
-        }
-        want = c[0];
-      }
-      const note = { t, lane: want, dur, m: x.m, notes: x.notes };
-      out.push(note);
-      free[want] = t + dur + (dur ? 0.18 : 0.12);
-      if (x.double) {
-        const c = [0, 1, 2, 3].filter(l => l !== want && free[l] <= t + 1e-4).sort((a, b) => Math.abs(b - want) - Math.abs(a - want));
-        if (c.length) {
-          const l2 = c.length > 1 ? c[Math.floor(r() * 2)] : c[0];
-          out.push({ t, lane: l2, dur, m: x.m, notes: [], pair: want });
-          note.pair = l2;
-          free[l2] = t + dur + (dur ? 0.18 : 0.12);
-        }
-      }
-      i++;
-      if (goldEvery && i % goldEvery === 0) note.gold = true;
-      prev = want; pm = x.m; pt = t;
-    }
-    for (const n of out) if (this.mirror && this.mirror(n.t / spb)) n.lane = 3 - n.lane;
-    out.forEach((n, i) => (n.id = i));
-    return out;
-  }
-}
-
-/* ---------- Begleit-Bausteine ---------- */
-const shotKit = mix => ({
-  hit(name, t, g, pan = 0, send = 0.1) { mix.add(mix.shot(name, drums[name]), t, g, pan, send); },
-  note(name, fn, m, t, g, pan = 0, send = 0.3) { mix.add(mix.shot(name + m, () => fn(m)), t, g, pan, send); },
-});
+import { SR, Mix, musicbox, glock, epiano, pluck, piano, churchBell, timpani, sustain } from './synth.js';
+import { Chart, parse, chords, near, voicing, shift, shotKit } from './noten.js';
+import { NEUE } from './lieder.js';
 
 /* ================= LEVEL 1: Jingle Bells (J. L. Pierpont, 1857) ================= */
 const JB_VERSE = `D4:1 B4:1 A4:1 G4:1 | D4:3 D4:.5 D4:.5 | D4:1 B4:1 A4:1 G4:1 | E4:4
@@ -388,7 +266,7 @@ function menu() {
   };
 }
 
-export const SONGS = { jingle, shchedryk, halls, silent, menu };
+export const SONGS = { jingle, shchedryk, halls, silent, ...NEUE, menu };
 
 /* ---------- Melodie-Instrumente, die beim Tippen erklingen ---------- */
 function layer(a, ga, b, gb) {
@@ -402,14 +280,16 @@ const LEADS = {
   crystal: m => layer(glock(m + 12), 0.6, piano(m), 0.6),
   piano: m => layer(piano(m), 0.85, glock(m + 12), 0.3),
   harp: m => layer(pluck(m, 2.6, 0.6), 0.75, musicbox(m), 0.45),
+  celesta: m => layer(musicbox(m + 12), 0.8, glock(m + 12), 0.35),
+  bells: m => layer(glock(m + 12), 0.75, epiano(m), 0.5),
 };
 export function leadSamples(name, notes) {
   const tap = new Set(), hold = new Set();
   for (const n of notes) { for (const x of n.notes) tap.add(x.m); if (n.dur && n.notes.length) hold.add(n.notes[0].m); }
   return { tap: [...tap].map(m => [m, LEADS[name](m)]), hold: [...hold].map(m => [m, sustain(m, 4)]) };
 }
-export function renderSong(id, speed = 1) {
-  const s = SONGS[id](speed);
+export function renderSong(id, speed = 1, dens = 0) {
+  Chart.dens = dens; let s; try { s = SONGS[id](speed); } finally { Chart.dens = 0; }
   const { L, R } = s.render();
   return { id, bpm: s.bpm, beats: s.beats, seconds: s.seconds, notes: s.notes, L, R, ...leadSamples(s.lead, s.notes) };
 }

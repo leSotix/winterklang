@@ -1,16 +1,11 @@
-// Die vier Schauplätze. Jeder malt einmal ein Standbild; Fenster, Lampen, Polarlicht
+// Alle Schauplätze. Hier die ersten vier, die übrigen acht liegen in orte.js. Jeder malt einmal ein Standbild; Fenster, Lampen, Polarlicht
 // und Figuren kommen pro Bild dazu und reagieren darauf, wie gut gespielt wird.
-import { rng, clamp, lerp, smooth, TAU, canvas, hex, mixc, stamp, starPath, sky, stars, mountain, hills, fir, chalet, snowRoof, garland, flake } from './gfx.js';
+import { rng, clamp, lerp, smooth, TAU, canvas, hex, mixc, stamp, starPath, sky, stars, mountain, hills, fir, chalet, snowRoof, garland, flake, patch, iceSurface, crystal } from './gfx.js';
+import { forest, summit, railway, candy, fjord, workshop, clouds, newyear } from './orte.js';
 
 export const HORIZON = 0.285;
 const WARM = ['#ffc865', '#ff8f6b', '#ffe3a1', '#8fd7ff'];
 
-// weicher Schneefleck
-function patch(c, x, y, rx, ry, col, a) {
-  c.save(); c.translate(x, y); c.scale(rx, ry);
-  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, hex(col, a)); g.addColorStop(0.55, hex(col, a * 0.6)); g.addColorStop(1, hex(col, 0));
-  c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
-}
 function base(seed) { return { lights: [], r: rng(seed), extra: {} }; }
 
 /* ---------- 1: Haldensee, Tirol (blaue Stunde) ---------- */
@@ -67,19 +62,6 @@ function lake(c, W, H, hy, S) {
   garland(c, S, W * 0.885, hy - 24 * u, W * 0.985, hy - 22 * u, 6 * u, 5, WARM, 9 * u);
   S.skaters = Array.from({ length: 5 }, (_, i) => ({ y: hy + (13 + i * 7) * u, s: (0.62 + i * 0.16) * u, v: (i % 2 ? -1 : 1) * (9 + r() * 9) * u, p: r() * 1000, c: ['#c8314b', '#2f5fa8', '#e0a23c', '#3c8c74', '#8d4fa0'][i] }));
 }
-function iceSurface(c, r, W, H, hy, u, col) {
-  c.save(); c.beginPath(); c.rect(0, hy + 6 * u, W, H); c.clip();
-  // Risse, perspektivisch gestaucht
-  for (let i = 0; i < 26; i++) {
-    const d = Math.pow(r(), 1.7); let x = r() * W * 1.2 - W * 0.1, y = hy + 10 * u + d * (H - hy) * 0.95, a = r() * TAU;
-    c.strokeStyle = hex(col, 0.1 + 0.2 * r()); c.lineWidth = (0.4 + d * 1.6) * u; c.beginPath(); c.moveTo(x, y);
-    for (let k = 0; k < 7; k++) { a += (r() - 0.5) * 1.1; const l = (14 + r() * 40) * (0.25 + d) * u; x += Math.cos(a) * l * 1.6; y += Math.sin(a) * l * 0.45; c.lineTo(x, y); }
-    c.stroke();
-  }
-  // Verwehter Schnee
-  for (let i = 0; i < 34; i++) { const d = r(), y = hy + 12 * u + d * d * (H - hy); patch(c, r() * W, y, (50 + r() * 120) * u * (0.3 + d), (5 + r() * 12) * u * (0.3 + d), col, 0.1 + r() * 0.16); }
-  c.restore();
-}
 
 /* ---------- 2: Eishöhle unter Polarlicht ---------- */
 function cave(c, W, H, hy, S) {
@@ -88,7 +70,7 @@ function cave(c, W, H, hy, S) {
   stars(c, W, hy, 150, r, '#dff4ff');
   const m = { lit: '#8fd5e6', shade: '#1d4a7c', rock: '#163a68', haze: '#2f7196' };
   for (const [x, w, h] of [[0.28, 0.36, 0.3], [0.7, 0.38, 0.36], [0.5, 0.42, 0.22]]) mountain(c, r, W * x, hy, W * w, hy * h, m);
-  S.aurora = canvasMask => canvasMask;
+  S.aurora = [0.14, 0.86, 0.2, 0.92];
   // Eisboden
   const g = c.createLinearGradient(0, hy, 0, H);
   for (const [p, col] of [[0, '#7fe0e6'], [0.06, '#3f9fc0'], [0.25, '#1f5f97'], [0.6, '#123a72'], [1, '#0a1d4b']]) g.addColorStop(p, col);
@@ -133,16 +115,6 @@ function cave(c, W, H, hy, S) {
     for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * 0.27 + (r() - 0.5) * 0.12, hh = h * u * (1 - Math.abs(i - (n - 1) / 2) * 0.17) * (0.8 + r() * 0.3); crystal(c, W * x + (i - (n - 1) / 2) * h * 0.13 * u, hy + y * u, hh, a, i % 2 ? '#7fe9f0' : '#8fa8ff'); }
     S.lights.push({ k: 'gem', x: W * x, y: hy + y * u - h * 0.42 * u, r: h * 1.5 * u, c: '#6fe8f2' }, { k: 'gem', x: W * x + 8 * u, y: hy + y * u - h * 0.7 * u, r: h * 0.7 * u, c: '#b79bff' });
   }
-}
-function crystal(c, x, y, h, a, col) {
-  c.save(); c.translate(x, y); c.rotate(a);
-  const w = h * 0.17;
-  const p = (pts, f) => { c.beginPath(); pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q[0], q[1])); c.closePath(); c.fillStyle = f; c.fill(); };
-  const g = (k1, k2) => { const q = c.createLinearGradient(0, -h, 0, 0); q.addColorStop(0, mixc(col, '#ffffff', k1)); q.addColorStop(1, mixc(col, '#0a2560', k2)); return q; };
-  p([[-w, 0], [-w, -h * 0.78], [0, -h], [-w * 0.1, -h * 0.7], [-w * 0.1, 0]], g(0.55, 0.5));
-  p([[w, 0], [w, -h * 0.72], [0, -h], [-w * 0.1, -h * 0.7], [-w * 0.1, 0]], g(0.1, 0.78));
-  c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = Math.max(0.5, h * 0.014); c.beginPath(); c.moveTo(-w * 0.1, 0); c.lineTo(-w * 0.1, -h * 0.7); c.lineTo(0, -h); c.moveTo(-w, -h * 0.78); c.lineTo(-w * 0.1, -h * 0.7); c.lineTo(w, -h * 0.72); c.stroke();
-  c.restore();
 }
 
 /* ---------- 3: Christkindlmarkt ---------- */
@@ -247,6 +219,14 @@ export const SCENES = [
   { id: 'cave', paint: cave, tint: '#7ff0ec', accent: '#a58bff', edge: ['#5ff0ea', '#a58bff'], deep: '#071a45', tile: ['#f0fffd', '#7fe6ea', '#2a86b4'], gold: '#d8b0ff', rail: '#b8fbff', snow: 34 },
   { id: 'market', paint: market, tint: '#ffb27a', accent: '#ff6b6b', edge: ['#ffc865', '#ff6b6b'], deep: '#2a1748', tile: ['#fffaf0', '#ffd08f', '#d06a52'], gold: '#ffe27a', rail: '#ffe9d2', snow: 60 },
   { id: 'chapel', paint: chapel, tint: '#bcd4ff', accent: '#ffc865', edge: ['#ffc865', '#ffdf9e'], deep: '#0a1a45', tile: ['#ffffff', '#c3d6ff', '#5f82cc'], gold: '#ffd76b', rail: '#dfeaff', snow: 46 },
+  { id: 'forest', paint: forest, tint: '#8ff5d0', accent: '#ffb3e0', edge: ['#9affd8', '#fff2a0'], deep: '#08283a', tile: ['#f4fff9', '#a8ecd2', '#2f9a86'], gold: '#ffe27a', rail: '#d8ffee', snow: 44 },
+  { id: 'summit', paint: summit, tint: '#ffb9a8', accent: '#ffd36b', edge: ['#ffd36b', '#ff9db3'], deep: '#2a2766', tile: ['#fffaf6', '#ffc8bc', '#c8648a'], gold: '#ffe27a', rail: '#ffeee4', snow: 40 },
+  { id: 'railway', paint: railway, tint: '#b3baff', accent: '#ff8f9f', edge: ['#ffc865', '#ff8f9f'], deep: '#151c54', tile: ['#fbfbff', '#c3c8ff', '#626fce'], gold: '#ffd76b', rail: '#e6e8ff', snow: 62 },
+  { id: 'candy', paint: candy, tint: '#ff9fc8', accent: '#8fdcc8', edge: ['#ff8fb8', '#8fdcc8'], deep: '#3a1c5e', tile: ['#fff8fc', '#ffbcd8', '#d9578f'], gold: '#ffe27a', rail: '#ffe6f2', snow: 50 },
+  { id: 'fjord', paint: fjord, tint: '#8fe6f0', accent: '#9affc8', edge: ['#9affc8', '#8fd0ff'], deep: '#06183c', tile: ['#f2feff', '#9adcec', '#2f7fae'], gold: '#ffe08a', rail: '#c8f6ff', snow: 34 },
+  { id: 'workshop', paint: workshop, tint: '#ffc28a', accent: '#7fd8a8', edge: ['#ffc865', '#7fd8a8'], deep: '#2c1428', tile: ['#fffaf0', '#ffd2a0', '#c0703c'], gold: '#ffe27a', rail: '#ffe6cc', snow: 0 },
+  { id: 'clouds', paint: clouds, tint: '#dcb8ff', accent: '#ffe08a', edge: ['#ffe08a', '#ff9fd0'], deep: '#251c66', tile: ['#ffffff', '#e2ccff', '#9468d8'], gold: '#ffd76b', rail: '#f6eaff', snow: 30 },
+  { id: 'newyear', paint: newyear, tint: '#a9b8ff', accent: '#ffd36b', edge: ['#ffd36b', '#ff8fb8'], deep: '#0a1040', tile: ['#ffffff', '#c0caff', '#5c68d0'], gold: '#ffd35c', rail: '#e2e6ff', snow: 40 },
 ];
 
 export class Scene {
@@ -269,7 +249,7 @@ export class Scene {
     c.globalAlpha = 1;
     c.drawImage(this.bg, 0, 0, this.W, this.H);
     c.globalCompositeOperation = 'lighter';
-    if (this.def.id === 'cave') this.aurora(c, t, 0.35 + 0.65 * level + heat * 0.35);
+    if (S.aurora) this.aurora(c, t, 0.35 + 0.65 * level + heat * 0.35);
     const lim = 0.12 + level * 0.92;
     for (const l of this.lights) {
       const goal = l.at < lim ? 1 : 0;
@@ -292,19 +272,20 @@ export class Scene {
       for (const [w, h] of [[1.1, R * 1.25], [R * 0.8, 1.1]]) { const g = c.createRadialGradient(x, y, 0, x, y, Math.max(w, h)); g.addColorStop(0, 'rgba(255,248,220,1)'); g.addColorStop(1, 'rgba(255,230,170,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, w * u, h, 0, 0, TAU); c.fill(); }
     }
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    if (S.live) S.live(c, t, level, beat);
     if (S.skaters) for (const s of S.skaters) skater(c, s, t, W);
     if (S.smoke) for (const [x, y] of S.smoke) for (let i = 0; i < 5; i++) { const k = (t * 0.18 + i / 5) % 1; c.globalAlpha = 0.14 * Math.sin(k * Math.PI); c.fillStyle = '#ffe9e0'; c.beginPath(); c.arc(x + Math.sin(k * 4 + i) * 6 * u, y - k * 46 * u, (3 + k * 11) * u, 0, TAU); c.fill(); }
     c.globalAlpha = 1;
   }
   aurora(c, t, a) {
-    const { W, hy, u } = this;
+    const { W, hy, u } = this, [x0, x1, y0, y1] = this.S.aurora;
     const cols = ['60,255,190', '80,190,255', '170,110,255'];
-    c.save(); c.beginPath(); c.rect(W * 0.17, hy * 0.2, W * 0.66, hy * 0.72); c.clip();
+    c.save(); c.beginPath(); c.rect(W * (x0 ? 0.17 : 0), hy * y0, W * (x0 ? 0.66 : 1), hy * (y1 - y0)); c.clip();
     for (let k = 0; k < 3; k++) {
       const step = 5 * u;
-      for (let x = W * 0.14; x < W * 0.86; x += step) {
+      for (let x = W * x0; x < W * x1; x += step) {
         const q = x / W, y = hy * (0.62 - k * 0.1) + Math.sin(q * 7 + t * 0.35 + k * 2) * 15 * u + Math.sin(q * 17 - t * 0.5 + k) * 6 * u;
-        const h = (38 + 24 * Math.sin(q * 23 + t * 0.9 + k * 1.7) + 14 * Math.sin(q * 51 - t * 1.3)) * u, al = a * (0.16 + 0.1 * Math.sin(q * 31 + t * 1.1 + k)) * Math.min(1, (q - 0.14) * 9, (0.86 - q) * 9);
+        const h = (38 + 24 * Math.sin(q * 23 + t * 0.9 + k * 1.7) + 14 * Math.sin(q * 51 - t * 1.3)) * u, al = a * (0.16 + 0.1 * Math.sin(q * 31 + t * 1.1 + k)) * Math.min(1, (q - x0) * 9, (x1 - q) * 9);
         if (al <= 0) continue;
         const g = c.createLinearGradient(0, y - h, 0, y + 7 * u); g.addColorStop(0, `rgba(${cols[(k + 1) % 3]},0)`); g.addColorStop(0.75, `rgba(${cols[k]},${al})`); g.addColorStop(1, `rgba(${cols[k]},0)`);
         c.globalAlpha = 1; c.fillStyle = g; c.fillRect(x, y - h, step + 0.6, h + 7 * u);

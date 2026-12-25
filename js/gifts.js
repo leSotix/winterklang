@@ -1,20 +1,27 @@
 // Das große Geschenk zum Draufdrücken und die vier Überraschungen darin (alle Motive selbst gezeichnet)
 import { audio } from './audio.js';
+import { drawPal } from './pals.js';
+import { itemOf } from './kleidung.js';
+import { save } from './store.js';
 import { FX } from './fx.js';
 import { Scene } from './scenes.js';
-import { clamp, lerp, smooth, backOut, easeOut, TAU, hex, mixc, stamp, flake, starPath, canvas, rrect, rng, mountain, fir, hills, stars } from './gfx.js';
+import { clamp, lerp, smooth, backOut, easeOut, TAU, hex, mixc, stamp, flake, starPath, canvas, rrect, rng, mountain, fir, hills, stars, ell } from './gfx.js';
 
 export const WRAP = [
   { a: '#d23a55', b: '#8f1a3a', rib: '#ffe08a', rib2: '#d99a2e' },
   { a: '#4fb7da', b: '#1c5f9c', rib: '#f4f8ff', rib2: '#a9bfe6' },
   { a: '#2f8f74', b: '#0f4f4a', rib: '#ff8a7a', rib2: '#c9404a' },
   { a: '#5a63c9', b: '#2a2d7d', rib: '#ffd76b', rib2: '#cf9130' },
+  { a: '#ff8fb0', b: '#b03a78', rib: '#fff4f8', rib2: '#e6b0cc' },
+  { a: '#f0a63a', b: '#a8541c', rib: '#c9304c', rib2: '#7f1834' },
+  { a: '#8a6be0', b: '#46289a', rib: '#9ff0e0', rib2: '#4aa89c' },
+  { a: '#f4f7ff', b: '#a9bce6', rib: '#d23a55', rib2: '#8f1a3a' },
 ];
 export const TAPS = 5;
 
 // Paket, zentriert auf (0,0), Breite s. open: 0..1 Deckel, loose: 0..1 Schleife, light: 0..1 Leuchten
 export function drawGift(c, s, i, { open = 0, loose = 0, light = 0 } = {}) {
-  const w = WRAP[i], bw = s * 0.86, bh = s * 0.66, top = -s * 0.2, r = s * 0.035;
+  const w = WRAP[i % 8], bw = s * 0.86, bh = s * 0.66, top = -s * 0.2, r = s * 0.035;
   if (light > 0) { c.globalCompositeOperation = 'lighter'; stamp(c, '#ffd98a', 0, top, s * (0.6 + light * 0.75), light * 0.9); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
   // Korpus
   const g = c.createLinearGradient(-bw / 2, 0, bw / 2, 0); g.addColorStop(0, mixc(w.a, '#ffffff', 0.14)); g.addColorStop(0.55, w.a); g.addColorStop(1, w.b);
@@ -61,7 +68,7 @@ export class GiftShow {
   center() { return [this.W / 2, this.H * 0.53]; }
   tap(x, y) {
     if (!this.landed || this.openT >= 0) return;
-    this.taps++; this.hitT = this.t; const [cx, cy] = this.center(), u = this.u, w = WRAP[this.i];
+    this.taps++; this.hitT = this.t; const [cx, cy] = this.center(), u = this.u, w = WRAP[this.i % 8];
     [0, 4, 7].forEach((d, k) => audio.bell(67 + [0, 2, 4, 7, 12][Math.min(4, this.taps - 1)] + d, k * 0.045, 0.24)); audio.jingle(2 + this.taps); audio.noise({ dur: 0.12, f: 1800, gain: 0.1 });
     this.fx.burst(x, y, u, ['#ffffff', w.rib, '#ffe9b0'], 14 + this.taps * 4, 1 + this.taps * 0.15); this.fx.ring(x, y, 70 * u, '#ffffff', 0.4, 1);
     if (this.taps >= TAPS) { this.openT = this.t; audio.fanfare(); audio.noise({ dur: 1.2, f: 600, to: 9000, gain: 0.16 }); setTimeout(() => { const cs = ['#ffd36b', '#ff7a6b', '#8fe0ff', '#ffffff', '#a6f0a0']; this.fx.confetti(cx, cy - 60 * u, u, cs, 150, 1.15); }, 380); setTimeout(() => this.onOpen(), 1150); }
@@ -146,6 +153,20 @@ export class Globe {
     c.globalAlpha = 1; c.fillStyle = '#f4faff'; c.beginPath(); c.moveTo(-140, 88); c.quadraticCurveTo(-40, 74, 20, 86); c.quadraticCurveTo(90, 96, 140, 82); c.lineTo(140, 140); c.lineTo(-140, 140); c.fill(); c.fillStyle = '#ffffff'; for (const p of this.p) { c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); }
     sphere(c, 130); c.restore();
     const g = c.createLinearGradient(-100, 0, 100, 0); g.addColorStop(0, '#7a4326'); g.addColorStop(0.35, '#c98a4f'); g.addColorStop(1, '#4d2618'); c.fillStyle = g; c.beginPath(); c.moveTo(-80, 112); c.lineTo(80, 112); c.lineTo(103, 176); c.quadraticCurveTo(0, 194, -103, 176); c.fill(); c.fillStyle = '#ffd36b'; c.beginPath(); c.moveTo(-85, 122); c.quadraticCurveTo(0, 138, 85, 122); c.lineTo(88, 130); c.quadraticCurveTo(0, 147, -88, 130); c.fill(); c.restore();
+  }
+}
+/* ---------- Modenschau: ein Kleidungsstück wird vorgeführt ---------- */
+export class Modenschau {
+  constructor(el, id) {
+    const d = Math.min(2, devicePixelRatio || 1), c = el.getContext('2d'), W = 300, H = 250, back = artStage(W, H), it = itemOf(id), who = save.met.map((m, i) => (m ? i : -1)).filter(i => i >= 0); if (!who.length) who.push(0);
+    el.width = W * d; el.height = H * d; this.run = true; const fx = new FX(); let t0 = performance.now(), T = 0, last = -1;
+    el.addEventListener('pointerdown', () => { T = (Math.floor(T / 2.6) + 1) * 2.6; audio.jingle(3); });
+    const loop = now => {
+      if (!this.run) return; requestAnimationFrame(loop); const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; T += dt; const n = Math.floor(T / 2.6), f = (T % 2.6) / 2.6, i = who[n % who.length], y = H * 0.93;
+      if (n !== last) { last = n; fx.burst(W / 2, y - 60, 0.7, ['#ffe27a', '#ffffff', '#ff9db3'], 26, 1.1); }
+      c.setTransform(d, 0, 0, d, 0, 0); c.drawImage(back, 0, 0, W, H); c.globalCompositeOperation = 'lighter'; stamp(c, '#ffe9b8', W / 2, y - 60, 120, 0.7); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      ell(c, W / 2, y, 72, 12, '#ffffff'); drawPal(c, i, W / 2, y, 132, { t: T, hop: f < 0.16 ? Math.sin((f / 0.16) * Math.PI) * 0.6 : 0, happy: f > 0.5 && f < 0.85, wave: true, dir: Math.sin(T * 1.2) > 0 ? 1 : -1, wear: { [it.slot]: id } }); fx.step(dt); fx.draw(c);
+    }; requestAnimationFrame(loop);
   }
 }
 // Glaskugel-Schattierung (auch für die Christbaumkugeln im Menü)

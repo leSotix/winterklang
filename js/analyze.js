@@ -1,6 +1,6 @@
 // Hört eine eigene Audiodatei ab und schreibt dazu passende Noten:
 // Anschläge finden -> Tempo schätzen -> Schläge verfolgen -> Steine verteilen
-import { Chart } from './songs.js';
+import { Chart } from './noten.js';
 
 function fft(re, im) {
   const n = re.length;
@@ -19,7 +19,7 @@ function norm(a, win) { // lokalen Mittelwert abziehen, Rest skalieren
   return o;
 }
 // data: mono, sr ~22050
-export function analyze(data, sr, { level = 0 } = {}) {
+export function analyze(data, sr, { level = 0, dens = 0 } = {}) {
   const N = 1024, hop = 256, F = Math.floor((data.length - N) / hop), fps = sr / hop;
   if (F < fps * 15) throw new Error('Der Song ist zu kurz. Er braucht mindestens 15 Sekunden.');
   const wnd = new Float32Array(N); for (let i = 0; i < N; i++) wnd[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N);
@@ -68,8 +68,8 @@ export function analyze(data, sr, { level = 0 } = {}) {
     slots.push({ f, t: ((f + (a - f) * (m > 0.8 ? 0.6 : 0)) * hop + N / 2) / sr, s: (0.65 * m + 0.35 * m2) * (h ? 0.72 : 1.15), h, down: !h && (i - one + 4) % 4 === 0, p: pitch[Math.min(F - 1, f + 4)] });
   }
   // Je Takt-Doppel die stärksten Anschläge wählen, so bleibt die Dichte gleichmäßig
-  const nps = [1.9, 2.35, 2.45, 2.1][level] || 2.1, group = 16, emax = Math.max(...en), picked = [];
-  const minGap = level === 0 ? 0.3 : 0.2;
+  const nps = ([1.9, 2.35, 2.45, 2.1][level] || 2.1) * [1, 1.4, 1.85][dens], group = 16, emax = Math.max(...en), picked = [];
+  const minGap = dens ? [0, 0.17, 0.13][dens] : level === 0 ? 0.3 : 0.2;
   for (let g = 0; g < slots.length; g += group) {
     const part = slots.slice(g, g + group), sec = part.length * (P / 2 / fps);
     const loud = part.reduce((s, x) => s + en[Math.min(F - 1, x.f)], 0) / part.length / emax;
@@ -85,7 +85,7 @@ export function analyze(data, sr, { level = 0 } = {}) {
     if (gap > spb * 1.45 && gap > 0.62) tile.hold = Math.min(gap - 0.28, spb * 3);
     else if (x.down && i % 7 === 3 && x.t - lastHold > spb * 7) tile.hold = Math.max(0.55, spb * 1.6);
     if (tile.hold) lastHold = x.t;
-    if (level && x.down && x.s > 1.4 && !tile.hold && i % 2 === 0) tile.double = true;
+    if (level && x.down && x.s > (dens ? 0.9 : 1.4) && !tile.hold && (dens || i % 2 === 0) && gap > 0.2) tile.double = true;
     ch.tiles.push(tile);
   });
   const notes = ch.build(77 + level, 22);

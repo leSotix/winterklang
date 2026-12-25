@@ -187,3 +187,34 @@ export function drift(c, r, W, y, H, amp, top, bot) {
   const g = c.createLinearGradient(0, y - amp, 0, H); g.addColorStop(0, top); g.addColorStop(1, bot);
   hills(c, r, W, y, amp, H, g, 4);
 }
+// weicher Schneefleck
+export function patch(c, x, y, rx, ry, col, a) {
+  c.save(); c.translate(x, y); c.scale(rx, ry);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, hex(col, a)); g.addColorStop(0.55, hex(col, a * 0.6)); g.addColorStop(1, hex(col, 0));
+  c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
+}
+export function iceSurface(c, r, W, H, hy, u, col) {
+  c.save(); c.beginPath(); c.rect(0, hy + 6 * u, W, H); c.clip();
+  // Risse, perspektivisch gestaucht
+  for (let i = 0; i < 26; i++) {
+    const d = Math.pow(r(), 1.7); let x = r() * W * 1.2 - W * 0.1, y = hy + 10 * u + d * (H - hy) * 0.95, a = r() * TAU;
+    c.strokeStyle = hex(col, 0.1 + 0.2 * r()); c.lineWidth = (0.4 + d * 1.6) * u; c.beginPath(); c.moveTo(x, y);
+    for (let k = 0; k < 7; k++) { a += (r() - 0.5) * 1.1; const l = (14 + r() * 40) * (0.25 + d) * u; x += Math.cos(a) * l * 1.6; y += Math.sin(a) * l * 0.45; c.lineTo(x, y); }
+    c.stroke();
+  }
+  // Verwehter Schnee
+  for (let i = 0; i < 34; i++) { const d = r(), y = hy + 12 * u + d * d * (H - hy); patch(c, r() * W, y, (50 + r() * 120) * u * (0.3 + d), (5 + r() * 12) * u * (0.3 + d), col, 0.1 + r() * 0.16); }
+  c.restore();
+}
+export function crystal(c, x, y, h, a, col) {
+  c.save(); c.translate(x, y); c.rotate(a);
+  const w = h * 0.17;
+  const p = (pts, f) => { c.beginPath(); pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q[0], q[1])); c.closePath(); c.fillStyle = f; c.fill(); };
+  const g = (k1, k2) => { const q = c.createLinearGradient(0, -h, 0, 0); q.addColorStop(0, mixc(col, '#ffffff', k1)); q.addColorStop(1, mixc(col, '#0a2560', k2)); return q; };
+  p([[-w, 0], [-w, -h * 0.78], [0, -h], [-w * 0.1, -h * 0.7], [-w * 0.1, 0]], g(0.55, 0.5));
+  p([[w, 0], [w, -h * 0.72], [0, -h], [-w * 0.1, -h * 0.7], [-w * 0.1, 0]], g(0.1, 0.78));
+  c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = Math.max(0.5, h * 0.014); c.beginPath(); c.moveTo(-w * 0.1, 0); c.lineTo(-w * 0.1, -h * 0.7); c.lineTo(0, -h); c.moveTo(-w, -h * 0.78); c.lineTo(-w * 0.1, -h * 0.7); c.lineTo(w, -h * 0.72); c.stroke();
+  c.restore();
+}
+export function heartPath(c, x, y, r) { c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - r * 1.9, y - r * 0.3, x - r * 0.8, y - r * 1.5, x, y - r * 0.5); c.bezierCurveTo(x + r * 0.8, y - r * 1.5, x + r * 1.9, y - r * 0.3, x, y + r); }
+export const ell = (c, x, y, a, b, f, r = 0) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, a, b, r, 0, TAU); c.fill(); };

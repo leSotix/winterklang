@@ -3,7 +3,7 @@ import { SR, mtof } from './synth.js';
 
 let worker = null, jobs = new Map(), nextJob = 1;
 async function direct(type, arg) {
-  if (type === 'song') return (await import('./songs.js')).renderSong(arg.id, arg.speed);
+  if (type === 'song') return (await import('./songs.js')).renderSong(arg.id, arg.speed, arg.dens);
   if (type === 'stretch') return (await import('./stretch.js')).stretch(arg.L, arg.R, arg.sr, arg.speed);
   return (await import('./analyze.js')).analyze(arg.data, arg.sr, arg.opts);
 }
@@ -53,17 +53,17 @@ class AudioEngine {
     b.getChannelData(0).set(L); if (R) b.getChannelData(1).set(R);
     return b;
   }
-  async song(id, speed = 1) {
+  async song(id, speed = 1, dens = 0) {
     this.init();
-    const key = speed === 1 ? id : `${id}@${speed}`;
+    const key = `${id}@${speed}@${dens}`;
     if (this.cache.has(key)) return this.cache.get(key);
-    const p = work('song', { id, speed }).then(r => ({
+    const p = work('song', { id, speed, dens }).then(r => ({
       id, bpm: r.bpm, beats: r.beats, seconds: r.seconds, notes: r.notes, music: this.buffer(r.L, r.R),
       tap: new Map(r.tap.map(([m, b]) => [m, this.buffer(b)])), hold: new Map(r.hold.map(([m, b]) => [m, this.buffer(b)])),
     }));
     this.cache.set(key, p);
     // höchstens zwei Lieder plus Menü im Speicher behalten
-    const keys = [...this.cache.keys()].filter(k => k !== 'menu'); if (keys.length > 2) this.cache.delete(keys[0]);
+    const keys = [...this.cache.keys()].filter(k => !k.startsWith('menu')); if (keys.length > 2) this.cache.delete(keys[0]);
     p.catch(() => this.cache.delete(key));
     return p;
   }
